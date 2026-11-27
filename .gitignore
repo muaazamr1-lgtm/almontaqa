@@ -3,6 +3,14 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Virtual environment
+.venv/
+venv/
+
+# Local data
+data/
+*.log
+
 # Databases & backups
 *.sqlite3
 *.sqlite3*
@@ -14,6 +22,7 @@ backup/
 # Environment & secrets
 .env
 .env.*
+!.env.example
 
 # OS files
 Thumbs.db

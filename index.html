@@ -1029,6 +1029,7 @@ html[data-theme="dark"] .card-actions .card-action-remove:hover{background:#2E1B
     .header-actions .icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .header-actions .icon-btn:hover{background:var(--app-surface-2);color:var(--app-text);border-color:var(--app-border)}
     .header-actions .icon-btn.active{background:var(--app-accent-soft);color:var(--app-accent-soft-text);border-color:var(--app-border)}
+    .header-actions .icon-btn.danger:hover{background:var(--app-danger-soft);color:var(--app-danger);border-color:transparent}
     .header-actions .theme-toggle{width:38px;height:38px;min-width:38px;padding:0;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--app-muted);box-shadow:none;display:inline-grid;place-items:center}
     .header-actions .theme-toggle:hover{background:var(--app-surface-2);color:var(--app-text);border-color:var(--app-border);transform:none}
     .header-actions .theme-toggle svg{width:19px;height:19px}
@@ -1100,6 +1101,12 @@ body.child-mode .account-btn{cursor:default;pointer-events:none}
     .library-quickbar:empty{display:none}
     .library-quickbar .last{font-size:11.5px}
     .library-quickbar .last:empty{display:none}
+    .library-quickbar .last{display:inline-flex;align-items:center;gap:7px}
+    .library-quickbar .last.syncing{color:var(--app-accent-soft-text)}
+    .library-quickbar .last.syncing::before{content:'';width:12px;height:12px;border:2px solid var(--app-border-strong);border-top-color:var(--app-accent);border-radius:50%;animation:sync-spin .7s linear infinite;flex:none}
+    .library-quickbar .last.error{color:var(--app-danger)}
+    @keyframes sync-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.library-quickbar .last.syncing::before{animation:none}}
     .library-quickbar #removeWatched{padding:7px 11px;font-size:12px}
     .password-dialog{width:min(470px,100%);padding:24px}
     .password-dialog h2{margin:0 0 5px;font-size:19px}
@@ -1479,11 +1486,66 @@ body.sx-detail-open{overflow:hidden}
   .sx-metric button{min-height:44px;padding:8px 14px}
 }
 /* live update toast */
-.live-toast{position:fixed;inset-inline:12px;bottom:18px;margin:0 auto;max-width:400px;z-index:95;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;background:var(--app-accent,#2C3D47);color:var(--app-on-accent,#fff);box-shadow:0 12px 32px #1E252833;font-size:13px;font-weight:650;line-height:1.6;text-align:center;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
-.live-toast.show{opacity:1;transform:translateY(0)}
+.live-toast{position:fixed;inset-inline:12px;bottom:18px;margin:0 auto;max-width:400px;z-index:95;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border:1px solid var(--app-border);border-radius:14px;background:color-mix(in srgb,var(--app-surface) 86%,transparent);color:var(--app-text);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 16px 40px #00000024;font-size:13px;font-weight:650;line-height:1.6;text-align:center;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.live-toast.show{opacity:1;transform:translateY(0);animation:fadeSlideUp .25s ease-out}
+.live-toast.hide{opacity:0;transform:translateY(-6px)}
 .live-toast::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--app-gold,#C9A227);flex:none}
 @media(max-width:520px){.live-toast{inset-inline:10px;bottom:14px;font-size:12.5px;padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){.live-toast{transition:none}}
+
+    /* ===== Motion system: calm, quick, consistent ===== */
+    @keyframes fadeSlideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes modalPanelIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes calmPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.86)}}
+    @keyframes ringPulse{0%{transform:scale(.8);opacity:.75}70%,100%{transform:scale(1.65);opacity:0}}
+    @keyframes busySpin{to{transform:rotate(360deg)}}
+
+    html{transition:background-color .2s ease}
+    body{transition:background-color .2s ease,color .2s ease}
+
+    /* Page, card and dialog entrances */
+    .shell{animation:fadeSlideUp .25s ease-out}
+    .card{animation:fadeSlideUp .25s ease-out}
+    .card:not(.collection-playlist-card){transition:border-color .18s ease}
+    .card:hover{border-color:color-mix(in srgb,var(--app-accent) 40%,transparent)}
+
+    /* Modals: soft dark backdrop + gentle panel rise */
+    .modal{background:rgba(2,6,23,.65);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fadeIn .2s ease-out}
+    .modal>.dialog{animation:modalPanelIn .2s cubic-bezier(.16,1,.3,1)}
+
+    /* Buttons */
+    button{transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease,opacity .2s ease}
+    button:not(:disabled):active{scale:.98}
+    .card-action,.close,.icon-btn,.account-btn,.drawer-account-btn,.settings-menu-close,.supervision-create-close,.settings-menu-toggle,.channel-menu-toggle,.playlist-row-menu-toggle,.category-menu-toggle{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+    .card-action:not(:disabled):active,.close:not(:disabled):active,.icon-btn:not(:disabled):active,.account-btn:not(:disabled):active,.drawer-account-btn:not(:disabled):active,.settings-menu-close:not(:disabled):active,.supervision-create-close:not(:disabled):active,.settings-menu-toggle:not(:disabled):active,.channel-menu-toggle:not(:disabled):active,.playlist-row-menu-toggle:not(:disabled):active,.category-menu-toggle:not(:disabled):active{scale:.95}
+    .refresh:hover,.account-primary:hover,.auth-form .auth-submit:hover,.auth-form button:hover,.channel-list-save:hover,.landing-primary:hover,.drawer-primary:hover{box-shadow:0 10px 26px color-mix(in srgb,var(--app-accent) 26%,transparent)}
+
+    /* Segmented pills and tabs */
+    .page-nav a,.tab,.settings-tab,.stats-tab,.sx-periods button,.sx-metric button,.auth-segmented button,.library-switch button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+    .page-nav a.active,.tab.active,.settings-tab.active,.stats-tab.active,.sx-metric button.active,.auth-segmented button.active{box-shadow:var(--app-shadow-sm)}
+
+    /* Rows and form controls */
+    .category-row,.channel-row,.playlist-row,.history-row,.settings-menu-row,.stat-card,.stats-panel{transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+    .category-row:hover,.channel-row:hover,.playlist-row:hover,.history-row:hover,.settings-menu-row:hover{border-color:color-mix(in srgb,var(--app-accent) 40%,transparent)}
+    input,select,textarea{transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+    input:focus,select:focus,textarea:focus{border-color:var(--app-accent)}
+
+    /* Progress + live indicators */
+    .time-bar-fill,.sx-bar-fill,.progress-fill{transition:width .3s ease,height .3s ease,background-color .3s ease}
+    .landing-eyebrow .pulse-dot{animation:calmPulse 2.8s ease-in-out infinite}
+    .landing-eyebrow .pulse-dot::after{animation:ringPulse 2.8s ease-out infinite}
+    .live-toast::before{background:#8FC9B4;box-shadow:0 0 0 3px #8FC9B426;animation:calmPulse 2.4s ease-in-out infinite}
+
+    /* Busy submit buttons: the label gives way to a spinner */
+    button.is-busy{position:relative;color:transparent!important;pointer-events:none}
+    button.is-busy>*{visibility:hidden}
+    button.is-busy::after{content:'';position:absolute;top:50%;left:50%;width:15px;height:15px;margin:-8.5px 0 0 -8.5px;border:2px solid rgba(255,255,255,.38);border-top-color:#fff;border-radius:50%;animation:busySpin .7s linear infinite}
+    button.is-busy.account::after,button.is-busy.account-secondary::after,button.is-busy.landing-secondary::after{border-color:color-mix(in srgb,var(--app-text) 25%,transparent);border-top-color:var(--app-text)}
+
+    @media(prefers-reduced-motion:reduce){
+      .landing-eyebrow .pulse-dot,.landing-eyebrow .pulse-dot::after,.live-toast::before{animation:none}
+    }
   </style>
 </head>
 <body class="auth-pending">
@@ -1508,6 +1570,7 @@ body.sx-detail-open{overflow:hidden}
           <button type="button" class="theme-toggle" id="themeToggle" aria-label="تفعيل الوضع الداكن" aria-pressed="false" title="تفعيل الوضع الداكن"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5 8.8 8.8 0 1 0 20.5 14.2Z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
           <a class="icon-btn" id="headerStatistics" href="/statistics" aria-label="الإحصائيات" title="الإحصائيات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></a>
           <a class="icon-btn" id="headerSettings" href="/settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"></path></svg></a>
+          <button type="button" class="icon-btn danger" id="headerLogout" aria-label="تسجيل الخروج" title="تسجيل الخروج" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l5 5-5 5M19 12H9M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"></path></svg></button>
           <a class="account-btn" id="accountButton" href="/account" aria-label="إعدادات الحساب" title="إعدادات الحساب"><span id="accountInitial">م</span></a>
         </div>
         <button type="button" class="menu-toggle" id="menuToggle" hidden aria-hidden="true" tabindex="-1"></button>
@@ -1692,7 +1755,7 @@ body.sx-detail-open{overflow:hidden}
     </section>
     <div id="libraryView">
     <nav class="tabs" aria-label="تصنيفات الفيديوهات" id="tabs"></nav>
-    <div class="library-quickbar"><span class="last" id="lastUpdate"></span><button class="account" id="removeWatched" style="display:none">إزالة المشاهدة</button></div>
+    <div class="library-quickbar"><span class="last" id="lastUpdate" role="status" aria-live="polite"></span><button class="account" id="removeWatched" style="display:none">إزالة المشاهدة</button></div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
     <section class="grid" id="grid" aria-live="polite"></section>
     <div class="empty" id="empty">لا توجد فيديوهات بعد. افتح الإعدادات لإضافة تصنيفات وقنوات YouTube.</div>
@@ -2079,6 +2142,7 @@ body.sx-detail-open{overflow:hidden}
 <script>
 let selected='الكل',categories=[],videos=[],collectionCategories=[],collectionPlaylists=[],collectionVideos=[],collectionSelectedCategory='all',activeCollectionPlaylistId=null,activeLibraryType='video';
 const tabs=document.querySelector('#tabs'),grid=document.querySelector('#grid'),empty=document.querySelector('#empty');const themeToggle=document.querySelector('#themeToggle');
+function scrollPageTop(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function setThemeMode(mode){const dark=mode==='dark';document.documentElement.dataset.theme=dark?'dark':'light';const nextLabel=dark?'الوضع الفاتح':'الوضع الليلي';[themeToggle,document.querySelector('#authThemeToggle')].filter(Boolean).forEach(button=>{button.setAttribute('aria-label','التبديل إلى '+nextLabel);button.title='التبديل إلى '+nextLabel;button.setAttribute('aria-pressed',String(dark))});document.querySelector('meta[name="theme-color"]').content=dark?'#0A0C0D':'#F6F7F7';try{localStorage.setItem('almontaqa-theme',dark?'dark':'light')}catch{}}
 setThemeMode(document.documentElement.dataset.theme==='dark'?'dark':'light');
 const toggleTheme=()=>setThemeMode(document.documentElement.dataset.theme==='dark'?'light':'dark');
@@ -2143,7 +2207,7 @@ function render(){
 }
 let categoryDragState=null,categoryDragTimer=null,suppressCategoryClick=false;
 let collectionCategoryDragState=null,collectionCategoryDragTimer=null,suppressCollectionCategoryClick=false;
-tabs.addEventListener('click',event=>{if(suppressCategoryClick){event.preventDefault();event.stopPropagation();suppressCategoryClick=false;return}const button=event.target.closest('.tab[data-category]');if(!button)return;selected=button.dataset.category;render()});
+tabs.addEventListener('click',event=>{if(suppressCategoryClick){event.preventDefault();event.stopPropagation();suppressCategoryClick=false;return}const button=event.target.closest('.tab[data-category]');if(!button)return;selected=button.dataset.category;render();scrollPageTop()});
 tabs.addEventListener('pointerdown',event=>{
  if(isChildView())return;
  const button=event.target.closest('.tab[data-category-id]:not([data-category-id=""])');
@@ -2913,6 +2977,7 @@ function sxSetLibrary(library){
     document.body.classList.remove('sx-detail-open');
   }
   sxWriteUrl(true);
+  scrollPageTop();
   loadStatistics();
 }
 function sxSetPeriod(period){
@@ -2923,12 +2988,14 @@ function sxSetPeriod(period){
   if(panel){panel.hidden=true;panel.innerHTML=''}
   document.body.classList.remove('sx-detail-open');
   sxWriteUrl(true);
+  scrollPageTop();
   loadStatistics();
 }
 function sxSetTab(tab){
   if(!SX_TABS.includes(tab)||tab===sxState.tab)return;
   sxState.tab=tab;
   sxWriteUrl(true);
+  scrollPageTop();
   if(sxData){sxRenderChrome();sxRenderPanel(sxData)}else loadStatistics();
 }
 function sxSetSort(sort){
@@ -3029,7 +3096,7 @@ function renderCollectionLibrary(){
  const shown=collectionSelectedCategory==='all'?collectionPlaylists:collectionPlaylists.filter(item=>String(item.category_id)===collectionSelectedCategory);
  document.querySelector('#collectionPlaylistGrid').innerHTML=shown.map(item=>`<article class="card collection-playlist-card" role="button" tabindex="0" data-open-collection-playlist="${item.id}" aria-label="فتح قائمة ${esc(item.title)}"><div class="thumb">${thumbnailMarkup(item.thumbnail_url,item.thumbnail_video_id)||'<span>▶</span>'}<span class="duration-badge" aria-label="مدة قائمة التشغيل ${formatVideoDuration(item.available_duration_seconds)}">${formatVideoDuration(item.available_duration_seconds)}</span></div><div class="body"><div class="meta"><span class="chip">${esc(item.category)}</span><span class="meta-date">${new Date(Number(item.added_at)*1000).toLocaleDateString('ar-EG')}</span></div><h2>${esc(item.title)}</h2><div class="channel-attribution"><span class="channel-attribution-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span><span>${esc(item.channel_title)}</span></div></div></article>`).join('');
  const empty=document.querySelector('#collectionEmpty');empty.textContent=childView?(collectionCategories.length?'لا توجد برامج في هذا التصنيف.':'لم يضف ولي الأمر برامج لهذا الحساب بعد.'):(collectionCategories.length?'لا توجد قوائم تشغيل في هذا التصنيف.':'أضف تصنيفًا من الإعدادات ثم أضف إليه قائمة تشغيل.');empty.style.display=shown.length?'none':'block';
-  document.querySelectorAll('[data-collection-category-tab]').forEach(button=>button.onclick=()=>{if(suppressCollectionCategoryClick){suppressCollectionCategoryClick=false;return}collectionSelectedCategory=button.dataset.collectionCategoryTab;const query=collectionSelectedCategory==='all'?'':'?category='+encodeURIComponent(collectionSelectedCategory);history.replaceState({},'','/playlists'+query);renderCollectionLibrary()});
+  document.querySelectorAll('[data-collection-category-tab]').forEach(button=>button.onclick=()=>{if(suppressCollectionCategoryClick){suppressCollectionCategoryClick=false;return}collectionSelectedCategory=button.dataset.collectionCategoryTab;const query=collectionSelectedCategory==='all'?'':'?category='+encodeURIComponent(collectionSelectedCategory);history.replaceState({},'','/playlists'+query);renderCollectionLibrary();scrollPageTop()});
 }
 async function loadPlaylistSettings(){
  closeAllSettingsMenus();
@@ -3089,10 +3156,11 @@ function syncUser(){
  const headerActions=document.querySelector('#headerActions'),mainNav=document.querySelector('#mainNav');
  if(headerActions)headerActions.hidden=!logged;
  if(mainNav)mainNav.hidden=!logged||parentOnly;
- const headerSettings=document.querySelector('#headerSettings'),headerStatistics=document.querySelector('#headerStatistics'),headerSupervision=document.querySelector('#headerSupervision'),accountButton=document.querySelector('#accountButton'),accountInitial=document.querySelector('#accountInitial');
+ const headerSettings=document.querySelector('#headerSettings'),headerStatistics=document.querySelector('#headerStatistics'),headerSupervision=document.querySelector('#headerSupervision'),headerLogout=document.querySelector('#headerLogout'),accountButton=document.querySelector('#accountButton'),accountInitial=document.querySelector('#accountInitial');
  if(headerSettings)headerSettings.hidden=!logged||childView||parentOnly;
  if(headerStatistics)headerStatistics.hidden=!logged||childView||parentOnly;
  if(headerSupervision)headerSupervision.hidden=!logged||!(parent||supervising);
+ if(headerLogout)headerLogout.hidden=!logged||!childView;
  if(accountButton){accountButton.hidden=!logged;if(childView){accountButton.removeAttribute('href');accountButton.setAttribute('aria-disabled','true')}else{accountButton.setAttribute('href','/account');accountButton.removeAttribute('aria-disabled')}}
  if(accountInitial)accountInitial.textContent=logged?userInitial(currentUser.name):'م';
  document.querySelector('#navVideos').hidden=parentOnly;
@@ -3153,7 +3221,7 @@ async function loadCurrentPage(){
  if(statisticsPage){if(isChildView()){location.replace('/');return}await loadStatistics();return}
  if(playlistLibraryPage){if(currentUser)await loadPlaylistLibrary();else{collectionCategories=[];collectionPlaylists=[];collectionVideos=[];renderCollectionLibrary();setCollectionStatus('سجّل الدخول لاستخدام مكتبة قوائم التشغيل.',true)}return}
  if(watchPage){if(collectionPlayerPage){openWatchPageVideo();return}if(!currentUser){openWatchPageVideo();return}const loaded=await loadFeed();if(loaded)openWatchPageVideo();else{document.querySelector('#watchPageNotice').textContent='تعذر تحميل الفيديو من مكتبتك. أعد تحميل التبويب للمحاولة.';document.querySelector('#watchPageNotice').hidden=false}return}
- activeLibraryType='video';if(currentUser){await loadFeed();autoSyncVideos()}else{videos=[];categories=[];render()}
+ activeLibraryType='video';if(currentUser){setSyncStatus('syncing');await loadFeed();autoSyncVideos()}else{videos=[];categories=[];render()}
 }
 async function loadUser(){try{const result=await api('/api/me');currentUser=result.user}catch{currentUser=null}syncUser();document.body.classList.remove('auth-pending');await loadCurrentPage();startLiveUpdates()}
 async function refreshUser(){const result=await api('/api/me');currentUser=result.user;syncUser();return currentUser}
@@ -3256,25 +3324,25 @@ document.querySelectorAll('[data-auth]').forEach(button=>button.addEventListener
 document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
 document.querySelectorAll('[data-auth-role]').forEach(label=>label.addEventListener('click',()=>setAuthRole(label.dataset.authRole)));
 document.querySelector('#loginForm').addEventListener('submit',async e=>{
- e.preventDefault();const status=document.querySelector('#authStatus');status.textContent='جارٍ المعالجة…';
+ e.preventDefault();const status=document.querySelector('#authStatus'),submitButton=document.querySelector('#loginForm button[type="submit"]');submitButton.disabled=true;status.textContent='جارٍ المعالجة…';
  try{
   const payload={identifier:document.querySelector('#email').value.trim(),password:document.querySelector('#password').value};
   const result=await api('/api/login',payload);
-  currentUser=result.user;syncUser();status.textContent='';
+  currentUser=result.user;syncUser();resetLiveState();status.textContent='';
   location.assign(currentUser?.parent_only?'/supervision':'/');
- }catch(err){status.textContent=err.message}
+ }catch(err){status.textContent=err.message;submitButton.disabled=false}
 });
 document.querySelector('#registerForm').addEventListener('submit',async e=>{
- e.preventDefault();const status=document.querySelector('#registerStatus');status.textContent='جارٍ المعالجة…';
+ e.preventDefault();const status=document.querySelector('#registerStatus'),submitButton=document.querySelector('#registerForm button[type="submit"]');submitButton.disabled=true;status.textContent='جارٍ المعالجة…';
  try{
   const password=document.querySelector('#registerPassword').value;
   if(password!==document.querySelector('#passwordConfirm').value)throw new Error('كلمتا المرور غير متطابقتين');
   const payload={name:document.querySelector('#displayName').value.trim(),username:document.querySelector('#username').value.trim(),email:document.querySelector('#registerEmail').value.trim(),password,account_type:authRole};
   if(authRole==='parent')payload.parent_mode=document.querySelector('input[name="parent_mode"]:checked')?.value||'both';
   const result=await api('/api/register',payload);
-  currentUser=result.user;syncUser();status.textContent='';
+  currentUser=result.user;syncUser();resetLiveState();status.textContent='';
   location.assign(currentUser?.parent_only?'/supervision':'/');
- }catch(err){status.textContent=err.message}
+ }catch(err){status.textContent=err.message;submitButton.disabled=false}
 });
 function openDrawer(){appDrawer.classList.add('open');drawerBackdrop.classList.add('open');document.body.classList.add('drawer-open');appDrawer.setAttribute('aria-hidden','false');menuToggle.setAttribute('aria-expanded','true')}
 function closeDrawer(){appDrawer.classList.remove('open');drawerBackdrop.classList.remove('open');document.body.classList.remove('drawer-open');appDrawer.setAttribute('aria-hidden','true');menuToggle.setAttribute('aria-expanded','false')}
@@ -3300,16 +3368,19 @@ document.querySelector('#accountDelete').addEventListener('click',async event=>{
  try{
   await api('/api/me/account/delete',{});
   currentUser=null;videos=[];categories=[];collectionCategories=[];collectionPlaylists=[];collectionVideos=[];settingsDirty=false;
+  resetLiveState();
   accountModal.classList.remove('open');
   if(location.pathname==='/'){render();syncUser();await loadCurrentPage()}else location.assign('/');
  }
  catch(error){status.textContent=error.message;button.disabled=false}
 });
 document.querySelector('#drawerLogout').addEventListener('click',logoutUser);
+document.querySelector('#headerLogout').addEventListener('click',logoutUser);
 async function switchAccount(childId,target='library'){
  try{
   await api('/api/me/switch-account',{child_id:childId});
   await refreshUser();
+  resetLiveState();
   if(target==='statistics')location.assign('/statistics');
   else if(target==='supervision')location.assign('/supervision');
   else if(location.pathname!=='/'||statisticsPage||supervisionPage)location.assign('/');
@@ -3320,6 +3391,7 @@ async function logoutUser(){
  try{if(isSupervising())await api('/api/me/switch-account',{child_id:null});await api('/api/logout',{})}catch{}
  stopVideoSession();closeDrawer();accountModal.classList.remove('open');
  currentUser=null;videos=[];categories=[];collectionCategories=[];collectionPlaylists=[];collectionVideos=[];settingsDirty=false;
+ resetLiveState();
  if(location.pathname==='/'){render();syncUser();await loadCurrentPage()}else location.assign('/');
 }
 document.querySelector('#exitSupervision').addEventListener('click',()=>switchAccount(null,location.pathname==='/supervision'?'supervision':'library'));
@@ -3623,10 +3695,10 @@ async function loadUserSettings(){
  return data
 }
 document.querySelectorAll('#settingHideThumbnails,#settingWatchLater,#settingUsageLimits').forEach(checkbox=>checkbox.addEventListener('change',()=>{markSettingsDirty();if(checkbox.id==='settingUsageLimits')syncUsageLimitUI()}));
-document.querySelector('#categoryForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#categoryStatus');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}status.textContent='جارٍ إنشاء التصنيف…';try{await meFetch('/api/me/categories',{name:document.querySelector('#categoryName').value.trim()});document.querySelector('#categoryName').value='';await loadUserSettings();await loadFeed();status.textContent='تم إنشاء التصنيف في مكتبتك.'}catch(err){status.textContent=err.message}});
-document.querySelector('#channelForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#channelStatus');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}status.textContent='جارٍ إضافة القناة…';try{const result=await meFetch('/api/me/channels',{channel:document.querySelector('#channelUrl').value.trim(),category_id:document.querySelector('#channelCategory').value});document.querySelector('#channelUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة ${result.title}. ستُجلب الفيديوهات المنشورة من الآن فصاعدًا.`}catch(err){status.textContent=err.message}});
-document.querySelector('#playlistForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#playlistStatus');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}status.textContent='جارٍ قراءة القائمة وتسجيل الفيديوهات الموجودة فيها الآن…';try{const result=await meFetch('/api/me/playlists',{playlist:document.querySelector('#playlistUrl').value.trim(),category_id:document.querySelector('#playlistCategory').value});document.querySelector('#playlistUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة «${result.title}». سُجلت ${result.baseline_count} فيديو حاليًا؛ سيُجلب ما يُضاف بعد ذلك فقط.`}catch(err){status.textContent=err.message}});
-let autoSyncStarted=false;
+document.querySelector('#categoryForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#categoryStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إنشاء التصنيف…';try{await meFetch('/api/me/categories',{name:document.querySelector('#categoryName').value.trim()});document.querySelector('#categoryName').value='';await loadUserSettings();await loadFeed();status.textContent='تم إنشاء التصنيف في مكتبتك.'}catch(err){status.textContent=err.message}finally{button.disabled=false}});
+document.querySelector('#channelForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#channelStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إضافة القناة…';try{const result=await meFetch('/api/me/channels',{channel:document.querySelector('#channelUrl').value.trim(),category_id:document.querySelector('#channelCategory').value});document.querySelector('#channelUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة ${result.title}. ستُجلب الفيديوهات المنشورة من الآن فصاعدًا.`}catch(err){status.textContent=err.message}finally{button.disabled=false}});
+document.querySelector('#playlistForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#playlistStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ قراءة القائمة وتسجيل الفيديوهات الموجودة فيها الآن…';try{const result=await meFetch('/api/me/playlists',{playlist:document.querySelector('#playlistUrl').value.trim(),category_id:document.querySelector('#playlistCategory').value});document.querySelector('#playlistUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة «${result.title}». سُجلت ${result.baseline_count} فيديو حاليًا؛ سيُجلب ما يُضاف بعد ذلك فقط.`}catch(err){status.textContent=err.message}finally{button.disabled=false}});
+let autoSyncStarted=false,autoSyncUserId=0,syncInFlight=false,lastSyncAt=0;
 const SYNC_INTERVAL_MS=1800000;
 function formatSyncTime(timestamp){
  const date=new Date(Number(timestamp)*1000),diff=Date.now()-date.getTime(),minutes=Math.floor(diff/60000);
@@ -3636,15 +3708,45 @@ function formatSyncTime(timestamp){
  if(hours<24)return 'آخر تحديث: قبل '+arabicNumber(hours)+' ساعة';
  return 'آخر تحديث: '+date.toLocaleDateString('ar-EG',{day:'numeric',month:'long'});
 }
-function updateLastUpdate(timestamp){const el=document.querySelector('#lastUpdate');if(el&&timestamp)el.textContent=formatSyncTime(timestamp)}
+function setSyncStatus(state,timestamp){
+ const el=document.querySelector('#lastUpdate');if(!el)return;
+ el.classList.toggle('syncing',state==='syncing');
+ el.classList.toggle('error',state==='error');
+ if(state==='syncing'){el.textContent='جارٍ التحديث التلقائي…';return}
+ if(state==='error'){el.textContent='تعذر التحديث التلقائي';return}
+ if(timestamp)el.textContent=formatSyncTime(timestamp);
+}
+function updateLastUpdate(timestamp){if(timestamp)lastSyncAt=Number(timestamp)||lastSyncAt;const el=document.querySelector('#lastUpdate');if(el&&timestamp){el.classList.remove('syncing','error');el.textContent=formatSyncTime(timestamp)}}
+function resetLiveState(){
+ autoSyncStarted=false;autoSyncUserId=0;syncInFlight=false;lastSyncAt=0;
+ liveVersion='';liveVideos=0;livePlaylistVideos=0;liveSyncedAt=0;liveCheckedAt=0;liveRefreshPending=false;liveBusy=false;
+ const el=document.querySelector('#lastUpdate');if(el){el.textContent='';el.classList.remove('syncing','error')}
+}
 async function autoSyncVideos(){
- if(autoSyncStarted||!currentUser)return;
- autoSyncStarted=true;
+ const uid=currentUser?.id||0;
+ if(!uid||(autoSyncStarted&&autoSyncUserId===uid))return;
+ autoSyncStarted=true;autoSyncUserId=uid;syncInFlight=true;
+ setSyncStatus('syncing');
  try{
   const result=await meFetch('/api/me/sync',{});
-  if(result.last_sync_at)updateLastUpdate(result.last_sync_at);
-  if(!result.skipped&&result.count>0)await loadFeed();
- }catch(error){/* silent: the library keeps whatever is already loaded */}
+  if(currentUser?.id!==uid)return;
+  if(result.last_sync_at)updateLastUpdate(result.last_sync_at);else setSyncStatus('idle',Math.floor(Date.now()/1000));
+  liveSyncedAt=Date.now();
+  if(!result.skipped&&result.count>0){
+   await loadFeed();
+   liveVersion='';
+   liveToast(liveAddedMessage(result.count));
+  }else if(!result.skipped){
+   liveVersion='';
+   liveToast('تم التحديث التلقائي — لا توجد فيديوهات جديدة');
+  }else{
+   liveToast('مكتبتك محدّثة بالفعل');
+  }
+ }catch(error){
+  if(currentUser?.id!==uid)return;
+  autoSyncStarted=false;
+  if(lastSyncAt)updateLastUpdate(lastSyncAt);else setSyncStatus('error');
+ }finally{if(currentUser?.id===uid)syncInFlight=false}
 }
 /* Live library updates: keeps an open tab in sync with the background fetch. */
 const LIVE_POLL_MS=45000,LIVE_SYNC_MS=300000,LIVE_MIN_GAP=8000;
@@ -3662,14 +3764,17 @@ function liveToast(message){
   el=document.createElement('div');el.id='liveToast';el.className='live-toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
   document.body.appendChild(el);
  }
- el.textContent=message;el.classList.add('show');
+ el.textContent=message;el.classList.remove('hide');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
  window.clearTimeout(liveToastTimer);
- liveToastTimer=window.setTimeout(()=>el.classList.remove('show'),6500);
+ liveToastTimer=window.setTimeout(()=>{
+  el.classList.remove('show');el.classList.add('hide');
+  window.setTimeout(()=>{if(el.classList.contains('hide'))el.remove()},220);
+ },3500);
 }
 function liveAddedMessage(count){
- if(count===1)return 'ظهر فيديو جديد في مكتبتك';
- if(count===2)return 'ظهر فيديوان جديدان في مكتبتك';
- return `ظهرت ${arabicNumber(count)} فيديوهات جديدة في مكتبتك`;
+ if(count===1)return 'تمت إضافة فيديو جديد إلى مكتبتك';
+ if(count===2)return 'تمت إضافة فيديوين جديدين إلى مكتبتك';
+ return `تمت إضافة ${arabicNumber(count)} فيديوهات جديدة إلى مكتبتك`;
 }
 async function liveRefresh(){
  if(videoPlayer&&videoPlayer.open){liveRefreshPending=true;return}
@@ -3683,6 +3788,7 @@ async function liveRefresh(){
 }
 async function liveTick(immediate){
  if(!currentUser||!liveSurface())return;
+ if(syncInFlight)return;
  if(document.hidden&&!immediate)return;
  if(liveBusy)return;
  const now=Date.now();
@@ -3691,10 +3797,11 @@ async function liveTick(immediate){
  try{
   if(now-liveSyncedAt>LIVE_SYNC_MS){
    liveSyncedAt=now;
+   setSyncStatus('syncing');
    try{
     const sync=await meFetch('/api/me/sync',{});
-    if(sync.last_sync_at)updateLastUpdate(sync.last_sync_at);
-   }catch(error){}
+    if(sync.last_sync_at)updateLastUpdate(sync.last_sync_at);else setSyncStatus('idle',Math.floor(Date.now()/1000));
+   }catch(error){if(lastSyncAt)updateLastUpdate(lastSyncAt);else setSyncStatus('error')}
   }
   const info=await meFetch('/api/me/updates');
   if(info.last_sync_at)updateLastUpdate(info.last_sync_at);
@@ -3719,11 +3826,24 @@ function startLiveUpdates(){
  liveSyncedAt=autoSyncStarted?Date.now():0;
  liveTick(true);
  liveTimer=window.setInterval(()=>liveTick(false),LIVE_POLL_MS);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick(true)});
- window.addEventListener('focus',()=>liveTick(true));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)}});
+ window.addEventListener('focus',()=>{if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)});
+ window.addEventListener('pageshow',event=>{if(event.persisted){autoSyncStarted=false;liveCheckedAt=0;autoSyncVideos()}});
+ window.addEventListener('online',()=>{if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)});
  if(videoPlayer)videoPlayer.addEventListener('close',()=>{if(liveRefreshPending){liveRefreshPending=false;liveRefresh();liveTick(true)}});
 }
 document.querySelector('#removeWatched').addEventListener('click',async e=>{const videoIds=videos.filter(v=>v.watched).map(v=>v.video_id);const count=videoIds.length;if(!count)return;if(!window.confirm(`إزالة ${count} فيديو مشاهدة من الفيديوهات المحمّلة حاليًا من المكتبة؟`))return;const button=e.currentTarget;button.disabled=true;try{const result=await api('/api/me/videos/remove-watched',{video_ids:videoIds});await loadFeed();const status=document.querySelector('#status');status.textContent=`تمت إزالة ${result.count} فيديو مشاهدة.`;status.classList.add('show')}catch(err){const status=document.querySelector('#status');status.textContent=err.message;status.classList.add('show')}finally{button.disabled=false}});
+/* Submit buttons: reflect the disabled/busy state with a calm spinner. */
+const submitBusyObserver=new MutationObserver(records=>{
+ for(const record of records){
+  const button=record.target;
+  if(!(button instanceof HTMLButtonElement)||button.type!=='submit')continue;
+  const busy=button.disabled;
+  button.classList.toggle('is-busy',busy);
+  if(busy)button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');
+ }
+});
+submitBusyObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['disabled']});
 </script>
 </body>
 </html>
