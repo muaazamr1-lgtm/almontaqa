@@ -1228,6 +1228,33 @@ html[data-theme="dark"] .settings-dialog .settings-popover .settings-option-row{
 html[data-theme="dark"] .settings-dialog .settings-popover .settings-switch-thumb{background:#E9EBEC}
 @keyframes settingsPopIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.settings-dialog .settings-popover{animation:none}}
+/* ===== Searchable settings lists ===== */
+.settings-dialog .settings-list-search{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 11px;border:1px solid var(--app-border);border-radius:12px;background:var(--app-surface);direction:rtl;transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+.settings-dialog .settings-list-search:focus-within{border-color:var(--app-accent);background:var(--app-surface-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-accent) 14%,transparent)}
+.settings-dialog .settings-list-search-icon{width:18px;height:18px;flex:none;fill:none;stroke:var(--app-muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.settings-dialog .settings-list-search input[type="search"]{flex:1;width:auto;min-width:0;margin:0;padding:2px 0;border:0;border-radius:0;background:transparent;color:var(--app-text);font:inherit;font-size:13px;line-height:1.5;box-shadow:none;appearance:none;-webkit-appearance:none}
+.settings-dialog .settings-list-search input[type="search"]:focus,.settings-dialog .settings-list-search input[type="search"]:focus-visible{outline:none;border:0;box-shadow:none;background:transparent}
+.settings-dialog .settings-list-search input[type="search"]::placeholder{color:var(--app-muted);opacity:.9}
+.settings-dialog .settings-list-search input[type="search"]::-webkit-search-cancel-button,.settings-dialog .settings-list-search input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.settings-dialog .settings-list-search-count{flex:none;color:var(--app-muted);font-size:11.5px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.settings-dialog .settings-list-search-clear{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:var(--app-surface-3);color:var(--app-text-soft);font:600 17px/1 Arial,sans-serif;cursor:pointer;transition:background .16s ease,color .16s ease}
+.settings-dialog .settings-list-search-clear:hover,.settings-dialog .settings-list-search-clear:focus-visible{background:var(--app-danger-soft);color:var(--app-danger);outline:none}
+.settings-dialog .settings-list-search-empty{margin-top:10px;padding:18px 14px;border:1px dashed var(--app-border-strong);border-radius:12px;background:var(--app-surface-2);color:var(--app-muted);font-size:12.5px;line-height:1.7;text-align:center}
+@media(max-width:540px){.settings-dialog .settings-list-search{margin-top:8px;padding:7px 9px;gap:6px}.settings-dialog .settings-list-search-count{display:none}}
+/* ===== Default home screen choice ===== */
+.settings-dialog .settings-home-pane>h3{margin:0 0 6px}
+.settings-dialog .settings-home-pane>p{margin:0 0 14px;color:var(--app-muted);font-size:13px;line-height:1.8}
+.settings-dialog .settings-home-choice{display:grid;gap:12px;cursor:default;margin-top:0}
+.settings-dialog .settings-home-choice .general-setting-copy strong{display:block;font-size:14.5px}
+.settings-dialog .settings-home-choice .general-setting-copy small{display:block;margin-top:3px}
+.settings-dialog .settings-home-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.settings-dialog .settings-home-option{display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 12px;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface-2);color:var(--app-text-soft);font-size:13px;font-weight:650;line-height:1.4;cursor:pointer;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease,color .16s ease}
+.settings-dialog .settings-home-option:hover{border-color:var(--app-border-strong);background:var(--app-surface)}
+.settings-dialog .settings-home-option:has(input:checked){border-color:var(--app-accent);background:var(--app-accent-soft);color:var(--app-accent-soft-text);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-accent) 12%,transparent)}
+.settings-dialog .settings-home-option input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--app-accent);cursor:pointer}
+.settings-dialog .settings-home-option svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.settings-dialog .settings-home-option span{min-width:0}
+@media(max-width:540px){.settings-dialog .settings-home-options{grid-template-columns:1fr}}
 @media(max-width:540px){.settings-dialog .settings-menu-row{min-height:54px;padding:9px 10px}.settings-dialog .settings-popover{padding:14px;border-radius:14px;gap:10px}}
 /* ===== Statistics (sx-*) ===== */
 .sx-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:6px 0 26px;min-width:0;max-width:100%}
@@ -2084,7 +2111,28 @@ body.sx-detail-open{overflow:hidden}
       <div id="settingsStatus" class="form-status" role="status" aria-live="polite"></div>
       <div id="collectionSettingsStatus" class="form-status settings-flash" role="status" aria-live="polite"></div>
       <div id="settingsPanel">
-        <section class="settings-main-pane" id="settingsGeneralMain" data-settings-main-pane="general"></section>
+        <section class="settings-main-pane settings-home-pane" id="settingsGeneralMain" data-settings-main-pane="general">
+          <h3>إعدادات عامة</h3>
+          <p>خصّص المكتبة التي تفتح أولًا عند الدخول، وسيتبعها ترتيب روابط المكتبات في الشريط العلوي.</p>
+          <div class="general-setting-item settings-home-choice">
+            <div class="general-setting-copy">
+              <strong>الشاشة الرئيسية الافتراضية</strong>
+              <small id="defaultHomeHint">تُفتح تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.</small>
+            </div>
+            <div class="settings-home-options" role="radiogroup" aria-label="الشاشة الرئيسية الافتراضية">
+              <label class="settings-home-option">
+                <input type="radio" name="defaultHome" value="playlists">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 11h10M4 16h7"></path><path d="M17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0V7l4-1v8"></path></svg>
+                <span>مكتبة قوائم التشغيل</span>
+              </label>
+              <label class="settings-home-option">
+                <input type="radio" name="defaultHome" value="videos">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M10 9.5l5 2.5-5 2.5z"></path></svg>
+                <span>مكتبة الفيديوهات</span>
+              </label>
+            </div>
+          </div>
+        </section>
         <section class="settings-main-pane active" id="settingsVideoMain" data-settings-main-pane="video">
           <nav class="settings-tabs settings-secondary-tabs" aria-label="إعدادات مكتبة الفيديوهات"><span class="settings-subtabs-heading">إعدادات مكتبة الفيديوهات</span>
             <button class="settings-tab active" type="button" data-settings-group="video" data-settings-sub="channels">القنوات</button>
@@ -2092,8 +2140,8 @@ body.sx-detail-open{overflow:hidden}
             <button class="settings-tab" type="button" data-settings-group="video" data-settings-sub="categories">التصنيفات</button>
             <button class="settings-tab" type="button" data-settings-group="video" data-settings-sub="general">إعدادات عامة</button>
           </nav>
-          <section class="admin-section settings-sub-pane active" data-settings-pane-group="video" data-settings-pane="channels"><h3>إضافة قناة YouTube</h3><form class="auth-form" id="channelForm"><input id="channelUrl" placeholder="رابط القناة، مثل youtube.com/@handle" required><select id="channelCategory" required><option value="">اختر التصنيف</option></select><button type="submit"><span class="add-label-full">إضافة القناة</span><span class="add-label-short">إضافة</span></button></form><div class="form-status" id="channelStatus"></div><div class="channel-list-heading"><h3>القنوات المضافة</h3></div><div id="channelList"></div></section>
-          <section class="admin-section settings-sub-pane" data-settings-pane-group="video" data-settings-pane="playlists"><h3>قوائم تشغيل YouTube</h3><p>أضف قائمة لمتابعة الفيديوهات الجديدة منها داخل مكتبة الفيديوهات.</p><form class="auth-form" id="playlistForm"><input id="playlistUrl" placeholder="رابط قائمة التشغيل العامة على YouTube" required><select id="playlistCategory" required><option value="">اختر التصنيف</option></select><button type="submit"><span class="add-label-full">إضافة قائمة التشغيل</span><span class="add-label-short">إضافة</span></button></form><div class="form-status" id="playlistStatus"></div><div class="channel-list-heading"><h3>قوائم التشغيل المضافة وتصنيفاتها</h3></div><div id="playlistList"></div></section>
+          <section class="admin-section settings-sub-pane active" data-settings-pane-group="video" data-settings-pane="channels"><h3>إضافة قناة YouTube</h3><form class="auth-form" id="channelForm"><input id="channelUrl" placeholder="رابط القناة، مثل youtube.com/@handle" required><select id="channelCategory" required><option value="">اختر التصنيف</option></select><button type="submit"><span class="add-label-full">إضافة القناة</span><span class="add-label-short">إضافة</span></button></form><div class="form-status" id="channelStatus"></div><div class="channel-list-heading"><h3>القنوات المضافة</h3></div><div class="settings-list-search" data-settings-search="channels" role="search" hidden><svg class="settings-list-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg><input type="search" id="channelSearch" placeholder="ابحث في القنوات…" aria-label="بحث في القنوات المضافة" autocomplete="off"><span class="settings-list-search-count" data-settings-search-count aria-live="polite"></span><button type="button" class="settings-list-search-clear" data-settings-search-clear aria-label="مسح البحث" hidden>×</button></div><div class="settings-list-search-empty" data-settings-search-empty="channels" hidden>لا توجد قنوات مطابقة لبحثك.</div><div id="channelList"></div></section>
+          <section class="admin-section settings-sub-pane" data-settings-pane-group="video" data-settings-pane="playlists"><h3>قوائم تشغيل YouTube</h3><p>أضف قائمة لمتابعة الفيديوهات الجديدة منها داخل مكتبة الفيديوهات.</p><form class="auth-form" id="playlistForm"><input id="playlistUrl" placeholder="رابط قائمة التشغيل العامة على YouTube" required><select id="playlistCategory" required><option value="">اختر التصنيف</option></select><button type="submit"><span class="add-label-full">إضافة قائمة التشغيل</span><span class="add-label-short">إضافة</span></button></form><div class="form-status" id="playlistStatus"></div><div class="channel-list-heading"><h3>قوائم التشغيل المضافة وتصنيفاتها</h3></div><div class="settings-list-search" data-settings-search="playlists" role="search" hidden><svg class="settings-list-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg><input type="search" id="playlistSearch" placeholder="ابحث في قوائم التشغيل…" aria-label="بحث في قوائم التشغيل المضافة" autocomplete="off"><span class="settings-list-search-count" data-settings-search-count aria-live="polite"></span><button type="button" class="settings-list-search-clear" data-settings-search-clear aria-label="مسح البحث" hidden>×</button></div><div class="settings-list-search-empty" data-settings-search-empty="playlists" hidden>لا توجد قوائم تشغيل مطابقة لبحثك.</div><div id="playlistList"></div></section>
           <section class="admin-section settings-sub-pane" data-settings-pane-group="video" data-settings-pane="categories"><h3>تصنيفات مكتبة الفيديوهات</h3><p>تستخدمها القنوات وقوائم المتابعة في مكتبة الفيديوهات.</p><div class="form-status" id="categoryStatus" role="status" aria-live="polite"></div><form class="auth-form inline-form" id="categoryForm"><input id="categoryName" placeholder="اسم تصنيف جديد" required><button type="submit">إنشاء التصنيف</button></form><div id="categoryList"></div></section>
           <section class="admin-section settings-sub-pane" data-settings-pane-group="video" data-settings-pane="general">
             <h3>إعدادات عامة</h3>
@@ -2128,7 +2176,7 @@ body.sx-detail-open{overflow:hidden}
             <button class="settings-tab active" type="button" data-settings-group="collection" data-settings-sub="playlists">قوائم التشغيل</button>
           </nav>
           <section class="admin-section settings-sub-pane" data-settings-pane-group="collection" data-settings-pane="categories"><h3>تصنيفات قوائم التشغيل</h3><form class="auth-form inline-form" id="collectionCategoryForm"><input id="collectionCategoryName" placeholder="اسم تصنيف جديد" required><button type="submit">إضافة التصنيف</button></form><div id="collectionCategoryManager"></div></section>
-          <section class="admin-section settings-sub-pane active" data-settings-pane-group="collection" data-settings-pane="playlists"><h3>مكتبة قوائم التشغيل</h3><p>أضف قائمة عامة لاستيراد كل فيديوهاتها الحالية مرة واحدة. لا يتم جلب الإضافات المستقبلية.</p><form class="auth-form" id="collectionPlaylistForm"><input id="collectionPlaylistUrl" placeholder="رابط قائمة التشغيل العامة على YouTube" required><select id="collectionPlaylistCategory" required><option value="">اختر التصنيف</option></select><button type="submit">استيراد</button></form><h3 style="margin-top:22px">القوائم المضافة وتصنيفاتها</h3><div id="collectionPlaylistManager"></div></section>
+          <section class="admin-section settings-sub-pane active" data-settings-pane-group="collection" data-settings-pane="playlists"><h3>مكتبة قوائم التشغيل</h3><p>أضف قائمة عامة لاستيراد كل فيديوهاتها الحالية مرة واحدة. لا يتم جلب الإضافات المستقبلية.</p><form class="auth-form" id="collectionPlaylistForm"><input id="collectionPlaylistUrl" placeholder="رابط قائمة التشغيل العامة على YouTube" required><select id="collectionPlaylistCategory" required><option value="">اختر التصنيف</option></select><button type="submit">استيراد</button></form><h3 style="margin-top:22px">القوائم المضافة وتصنيفاتها</h3><div class="settings-list-search" data-settings-search="collectionPlaylists" role="search" hidden><svg class="settings-list-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg><input type="search" id="collectionPlaylistSearch" placeholder="ابحث في قوائم التشغيل…" aria-label="بحث في قوائم تشغيل المكتبة" autocomplete="off"><span class="settings-list-search-count" data-settings-search-count aria-live="polite"></span><button type="button" class="settings-list-search-clear" data-settings-search-clear aria-label="مسح البحث" hidden>×</button></div><div class="settings-list-search-empty" data-settings-search-empty="collectionPlaylists" hidden>لا توجد قوائم تشغيل مطابقة لبحثك.</div><div id="collectionPlaylistManager"></div></section>
         </section>
       </div>
     </div>
@@ -3089,7 +3137,53 @@ function renderCollectionSettings(){
  playlistManager.querySelectorAll('[data-collection-managed-category]').forEach(select=>select.onchange=markSettingsDirty);
  playlistManager.querySelectorAll('[data-stage-collection-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.playlist-edit-popover').hidden=true;row.querySelector('[data-collection-playlist-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.playlist-pending-note').hidden=false;markSettingsDirty()});
  playlistManager.querySelectorAll('[data-cancel-collection-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.playlist-pending-note').hidden=true;markSettingsDirty()});
+ applySettingsSearch('collectionPlaylists');
 }
+const settingsSearchTargets={
+ channels:{container:'#channelList',title:'.channel-title'},
+ playlists:{container:'#playlistList',title:'.playlist-title'},
+ collectionPlaylists:{container:'#collectionPlaylistManager',title:'.playlist-title'}
+};
+function normalizeSettingsSearch(value){
+ return String(value||'').toLowerCase()
+  .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/\s+/g,' ').trim();
+}
+function applySettingsSearch(kind){
+ const target=settingsSearchTargets[kind],wrapper=document.querySelector(`[data-settings-search="${kind}"]`);
+ if(!target||!wrapper)return;
+ const input=wrapper.querySelector('input[type="search"]'),query=normalizeSettingsSearch(input?.value);
+ const container=document.querySelector(target.container);
+ const rows=container?[...container.querySelectorAll(':scope > .settings-menu-row')]:[];
+ let shown=0;
+ rows.forEach(row=>{
+  const title=normalizeSettingsSearch(row.querySelector(target.title)?.textContent);
+  const match=!query||title.includes(query);
+  row.hidden=!match;
+  if(match)shown++;
+ });
+ wrapper.hidden=rows.length===0;
+ const clear=wrapper.querySelector('[data-settings-search-clear]');
+ if(clear)clear.hidden=!query;
+ const count=wrapper.querySelector('[data-settings-search-count]');
+ if(count)count.textContent=query?`${arabicNumber(shown)} من ${arabicNumber(rows.length)}`:arabicNumber(rows.length);
+ const empty=document.querySelector(`[data-settings-search-empty="${kind}"]`);
+ if(empty)empty.hidden=!(query&&rows.length>0&&shown===0);
+ if(query)closeAllSettingsMenus();
+}
+document.querySelectorAll('[data-settings-search]').forEach(wrapper=>{
+ const kind=wrapper.dataset.settingsSearch,input=wrapper.querySelector('input[type="search"]');
+ if(!input)return;
+ input.addEventListener('input',()=>applySettingsSearch(kind));
+ input.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  event.stopPropagation();
+  if(input.value){input.value='';applySettingsSearch(kind)}else input.blur();
+ });
+ wrapper.querySelector('[data-settings-search-clear]')?.addEventListener('click',()=>{input.value='';applySettingsSearch(kind);input.focus()});
+});
 function renderCollectionLibrary(){
  const childView=isChildView();
  renderCollectionSettings();
@@ -3144,6 +3238,19 @@ function applyLandingMode(){
  const guestActions=document.querySelector('.landing-header-actions');if(guestActions)guestActions.hidden=Boolean(currentUser);
 }
 async function api(path,data){const response=await fetch(path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,credentials:'same-origin'});const result=await response.json();if(!response.ok)throw new Error(result.error||'حصل خطأ، حاول مرة أخرى');return result}
+function currentDefaultHome(){return currentUser?.default_home==='videos'?'videos':'playlists'}
+function defaultHomePath(){return currentDefaultHome()==='videos'?'/videos':'/playlists'}
+function applyHomePreference(){
+ const home=currentDefaultHome();
+ document.documentElement.dataset.home=home;
+ const videos=document.querySelector('#navVideos'),playlists=document.querySelector('#navPlaylists');
+ const drawerVideos=document.querySelector('#drawerLibraryNav'),drawerPlaylists=document.querySelector('#drawerPlaylistNav');
+ const main=document.querySelector('#mainNav'),drawer=document.querySelector('#drawerNavigation');
+ const first=home==='playlists'?playlists:videos,second=home==='playlists'?videos:playlists;
+ const drawerFirst=home==='playlists'?drawerPlaylists:drawerVideos,drawerSecond=home==='playlists'?drawerVideos:drawerPlaylists;
+ if(main&&first&&second&&first.nextElementSibling!==second)main.insertBefore(first,second);
+ if(drawer&&drawerFirst&&drawerSecond&&drawerFirst.nextElementSibling!==drawerSecond)drawer.insertBefore(drawerFirst,drawerSecond);
+}
 function renderDrawerChildren(){
  const root=document.querySelector('#drawerChildren');if(!root)return;
  const children=currentUser?.children||[];
@@ -3196,6 +3303,7 @@ function syncUser(){
  typeBadge.classList.toggle('child',logged&&currentUser.account_type==='child');
   const banner=document.querySelector('#supervisionBanner');banner.hidden=!supervising;
  document.querySelector('#supervisionChildName').textContent=supervising?currentUser.name:'';
+ applyHomePreference();
  applyLandingMode();
 }
 async function loadCurrentPage(){
@@ -3221,8 +3329,8 @@ async function loadCurrentPage(){
   openAccount();return;
  }
  if(currentUser?.parent_only){location.replace('/supervision');return}
- /* Default signed-in home is the playlist library; the video library lives at /videos. */
- if(currentUser&&location.pathname==='/'){location.replace('/playlists');return}
+ /* Default signed-in home follows the user's "default home screen" preference. */
+ if(currentUser&&location.pathname==='/'){location.replace(defaultHomePath());return}
  if(videoLibraryPage&&!currentUser){location.replace('/login');return}
  if(statisticsPage){if(isChildView()){location.replace('/');return}await loadStatistics();return}
  if(playlistLibraryPage){if(currentUser)await loadPlaylistLibrary();else{collectionCategories=[];collectionPlaylists=[];collectionVideos=[];renderCollectionLibrary();setCollectionStatus('سجّل الدخول لاستخدام مكتبة قوائم التشغيل.',true)}return}
@@ -3335,7 +3443,7 @@ document.querySelector('#loginForm').addEventListener('submit',async e=>{
   const payload={identifier:document.querySelector('#email').value.trim(),password:document.querySelector('#password').value};
   const result=await api('/api/login',payload);
   currentUser=result.user;syncUser();resetLiveState();status.textContent='';
-  location.assign(currentUser?.parent_only?'/supervision':'/playlists');
+  location.assign(currentUser?.parent_only?'/supervision':defaultHomePath());
  }catch(err){status.textContent=err.message;submitButton.disabled=false}
 });
 document.querySelector('#registerForm').addEventListener('submit',async e=>{
@@ -3347,7 +3455,7 @@ document.querySelector('#registerForm').addEventListener('submit',async e=>{
   if(authRole==='parent')payload.parent_mode=document.querySelector('input[name="parent_mode"]:checked')?.value||'both';
   const result=await api('/api/register',payload);
   currentUser=result.user;syncUser();resetLiveState();status.textContent='';
-  location.assign(currentUser?.parent_only?'/supervision':'/playlists');
+  location.assign(currentUser?.parent_only?'/supervision':defaultHomePath());
  }catch(err){status.textContent=err.message;submitButton.disabled=false}
 });
 function openDrawer(){appDrawer.classList.add('open');drawerBackdrop.classList.add('open');document.body.classList.add('drawer-open');appDrawer.setAttribute('aria-hidden','false');menuToggle.setAttribute('aria-expanded','true')}
@@ -3389,7 +3497,7 @@ async function switchAccount(childId,target='library'){
   resetLiveState();
   if(target==='statistics')location.assign('/statistics');
   else if(target==='supervision')location.assign('/supervision');
-  else if(location.pathname!=='/playlists'||statisticsPage||supervisionPage)location.assign('/playlists');
+  else if(location.pathname!==defaultHomePath()||statisticsPage||supervisionPage)location.assign(defaultHomePath());
   else await loadCurrentPage();
  }catch(error){const status=document.querySelector('#supervisionStatus')||document.querySelector('#drawerUserMeta');if(status)status.textContent=error.message}
 }
@@ -3651,13 +3759,13 @@ async function meFetch(path,data){const response=await fetch(path,{method:data?'
   const channelRows=[...document.querySelectorAll('#channelList .channel-row')],playlistRows=[...document.querySelectorAll('#playlistList .playlist-row')],categoryRows=[...document.querySelectorAll('#categoryList [data-category-id]')],collectionCategoryRows=[...document.querySelectorAll('#collectionCategoryManager [data-collection-category-id]')],collectionPlaylistRows=[...document.querySelectorAll('#collectionPlaylistManager [data-collection-managed-playlist]')];
    const limitRows=[...document.querySelectorAll('#usageLimitList [data-limit-category-id]')],usageLimits=new Map(limitRows.map(row=>{const select=row.querySelector('[data-daily-limit]'),custom=row.querySelector('[data-daily-limit-custom]');const raw=select&&select.value==='custom'?Number(custom?.value):Number(select?.value);const minutes=Number.isFinite(raw)?Math.min(1440,Math.max(0,Math.round(raw))):0;return [Number(row.dataset.limitCategoryId),minutes]}));
    const htCheckbox=document.querySelector('#settingHideThumbnails'),wlCheckbox=document.querySelector('#settingWatchLater'),ulCheckbox=document.querySelector('#settingUsageLimits');
-    return {hide_thumbnails:htCheckbox?htCheckbox.checked:Boolean(currentUser?.hide_thumbnails),watch_later_enabled:wlCheckbox?wlCheckbox.checked:Boolean(currentUser?.watch_later_enabled),usage_limits_enabled:ulCheckbox?ulCheckbox.checked:Boolean(currentUser?.usage_limits_enabled),channels:channelRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({channel_id:Number(row.dataset.id),category_id:Number(row.querySelector('[data-channel-category]').value),ignore_shorts:row.querySelector('[data-ignore-shorts]').checked})),remove_channel_ids:channelRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.id)),playlists:playlistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.playlistId),category_id:Number(row.querySelector('[data-playlist-category]').value)})),remove_playlist_ids:playlistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.playlistId)),categories:categoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.categoryId),name:row.querySelector('[data-category-name]').value.trim(),daily_limit_minutes:usageLimits.has(Number(row.dataset.categoryId))?usageLimits.get(Number(row.dataset.categoryId)):Number(row.dataset.dailyLimit||0)})),remove_category_ids:categoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.categoryId)),collection_categories:collectionCategoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.collectionCategoryId),name:row.querySelector('[data-collection-category-name]').value.trim()})),remove_collection_category_ids:collectionCategoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionCategoryId)),collection_playlists:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.collectionManagedPlaylist),category_id:Number(row.querySelector('[data-collection-managed-category]').value)})),remove_collection_playlist_ids:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionManagedPlaylist))}
+    return {hide_thumbnails:htCheckbox?htCheckbox.checked:Boolean(currentUser?.hide_thumbnails),default_home:document.querySelector('input[name="defaultHome"]:checked')?.value||currentUser?.default_home||'playlists',watch_later_enabled:wlCheckbox?wlCheckbox.checked:Boolean(currentUser?.watch_later_enabled),usage_limits_enabled:ulCheckbox?ulCheckbox.checked:Boolean(currentUser?.usage_limits_enabled),channels:channelRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({channel_id:Number(row.dataset.id),category_id:Number(row.querySelector('[data-channel-category]').value),ignore_shorts:row.querySelector('[data-ignore-shorts]').checked})),remove_channel_ids:channelRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.id)),playlists:playlistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.playlistId),category_id:Number(row.querySelector('[data-playlist-category]').value)})),remove_playlist_ids:playlistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.playlistId)),categories:categoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.categoryId),name:row.querySelector('[data-category-name]').value.trim(),daily_limit_minutes:usageLimits.has(Number(row.dataset.categoryId))?usageLimits.get(Number(row.dataset.categoryId)):Number(row.dataset.dailyLimit||0)})),remove_category_ids:categoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.categoryId)),collection_categories:collectionCategoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.collectionCategoryId),name:row.querySelector('[data-collection-category-name]').value.trim()})),remove_collection_category_ids:collectionCategoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionCategoryId)),collection_playlists:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.collectionManagedPlaylist),category_id:Number(row.querySelector('[data-collection-managed-category]').value)})),remove_collection_playlist_ids:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionManagedPlaylist))}
  }
  async function saveAllSettings(){
   if(!settingsDirty)return true;const draft=collectSettingsDraft(),removeCount=draft.remove_channel_ids.length+draft.remove_playlist_ids.length+draft.remove_category_ids.length+draft.remove_collection_category_ids.length+draft.remove_collection_playlist_ids.length;
   if(removeCount&&!window.confirm(`سيتم تنفيذ ${arabicNumber(removeCount)} عملية إزالة مع حفظ كل التغييرات في الإعدادات. هل تريد المتابعة؟`))return null;
   const button=document.querySelector('#saveAllSettings'),status=document.querySelector('#settingsStatus');button.disabled=true;status.textContent='جارٍ حفظ تغييرات الإعدادات…';
-  try{await meFetch('/api/me/settings/save-all',draft);if(currentUser){currentUser.hide_thumbnails=Boolean(draft.hide_thumbnails);currentUser.watch_later_enabled=Boolean(draft.watch_later_enabled);currentUser.usage_limits_enabled=Boolean(draft.usage_limits_enabled)}clearSettingsDirty();await Promise.all([loadUserSettings(),loadPlaylistSettings(),loadFeed()]);status.textContent='تم حفظ التغييرات';return true}
+  try{await meFetch('/api/me/settings/save-all',draft);if(currentUser){currentUser.hide_thumbnails=Boolean(draft.hide_thumbnails);currentUser.default_home=draft.default_home;currentUser.watch_later_enabled=Boolean(draft.watch_later_enabled);currentUser.usage_limits_enabled=Boolean(draft.usage_limits_enabled)}clearSettingsDirty();await Promise.all([loadUserSettings(),loadPlaylistSettings(),loadFeed()]);status.textContent='تم حفظ التغييرات';return true}
   catch(error){status.textContent=error.message;return false}
   finally{button.disabled=!settingsDirty}
  }
@@ -3668,6 +3776,12 @@ async function loadUserSettings(){
  const htCheckbox=document.querySelector('#settingHideThumbnails');if(data.hide_thumbnails!==undefined){if(htCheckbox)htCheckbox.checked=Boolean(data.hide_thumbnails);if(currentUser)currentUser.hide_thumbnails=Boolean(data.hide_thumbnails)}
  const wlCheckbox=document.querySelector('#settingWatchLater');if(data.watch_later_enabled!==undefined){if(wlCheckbox)wlCheckbox.checked=Boolean(data.watch_later_enabled);if(currentUser)currentUser.watch_later_enabled=Boolean(data.watch_later_enabled)}
  const ulCheckbox=document.querySelector('#settingUsageLimits');if(data.usage_limits_enabled!==undefined){if(ulCheckbox)ulCheckbox.checked=Boolean(data.usage_limits_enabled);if(currentUser)currentUser.usage_limits_enabled=Boolean(data.usage_limits_enabled)}
+ const home=data.default_home==='videos'?'videos':'playlists';
+ if(currentUser)currentUser.default_home=home;
+ document.querySelectorAll('input[name="defaultHome"]').forEach(radio=>{radio.checked=radio.value===home});
+ applyHomePreference();
+ const homeHint=document.querySelector('#defaultHomeHint');
+ if(homeHint)homeHint.textContent=home==='videos'?'ستفتح مكتبة الفيديوهات تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.':'ستفتح مكتبة قوائم التشغيل تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.';
  const categoryRoot=document.querySelector('#categoryList');
   categoryRoot.innerHTML=data.categories.map(c=>{const relatedChannels=data.channels.filter(ch=>Number(ch.category_id)===Number(c.id)),relatedPlaylists=data.playlists.filter(item=>Number(item.category_id)===Number(c.id));return `<div class="category-row settings-menu-row" data-category-id="${c.id}" data-daily-limit="${Number(c.daily_limit_minutes)||0}" data-pending-remove="false"><span class="category-title">${esc(c.name)}</span><button type="button" class="category-menu-toggle settings-menu-toggle" data-category-menu-toggle aria-label="خيارات التصنيف ${esc(c.name)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover category-edit-menu" hidden><div class="settings-menu-heading"><strong>إعدادات التصنيف</strong><span>${esc(c.name)}</span></div><label>اسم التصنيف<input data-category-name aria-label="اسم التصنيف ${esc(c.name)}" value="${esc(c.name)}"></label><div class="category-related-groups"><section class="category-related-group"><div class="category-related-heading"><span>القنوات المرتبطة</span><span class="category-related-count">${arabicNumber(relatedChannels.length)}</span></div>${relatedChannels.length?`<ul class="category-related-list">${relatedChannels.map(ch=>`<li>${esc(ch.title)}</li>`).join('')}</ul>`:'<span class="category-related-empty">لا توجد قنوات مرتبطة بهذا التصنيف.</span>'}</section><section class="category-related-group"><div class="category-related-heading"><span>قوائم التشغيل المرتبطة</span><span class="category-related-count">${arabicNumber(relatedPlaylists.length)}</span></div>${relatedPlaylists.length?`<ul class="category-related-list">${relatedPlaylists.map(item=>`<li>${esc(item.title)}</li>`).join('')}</ul>`:'<span class="category-related-empty">لا توجد قوائم تشغيل مرتبطة بهذا التصنيف.</span>'}</section></div><button type="button" class="remove-category" data-stage-category-remove>إزالة</button></div><div class="category-pending-note" hidden><span>سيُزال التصنيف عند حفظ التغييرات</span><button type="button" data-cancel-category-remove>تراجع</button></div></div>`}).join('')||'<div class="admin-list">لم تُنشأ تصنيفات بعد.</div>';
  categoryRoot.querySelectorAll('[data-category-name]').forEach(input=>input.oninput=()=>{input.closest('.category-row').querySelector('.category-title').textContent=input.value;markSettingsDirty()});
@@ -3698,9 +3812,18 @@ async function loadUserSettings(){
  playlistRoot.querySelectorAll('[data-playlist-category]').forEach(select=>select.onchange=markSettingsDirty);
  playlistRoot.querySelectorAll('[data-stage-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.playlist-edit-popover').hidden=true;row.querySelector('[data-playlist-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.playlist-pending-note').hidden=false;markSettingsDirty()});
  playlistRoot.querySelectorAll('[data-cancel-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.playlist-pending-note').hidden=true;markSettingsDirty()});
+ applySettingsSearch('channels');applySettingsSearch('playlists');
  return data
 }
 document.querySelectorAll('#settingHideThumbnails,#settingWatchLater,#settingUsageLimits').forEach(checkbox=>checkbox.addEventListener('change',()=>{markSettingsDirty();if(checkbox.id==='settingUsageLimits')syncUsageLimitUI()}));
+document.querySelectorAll('input[name="defaultHome"]').forEach(radio=>radio.addEventListener('change',()=>{
+ if(!radio.checked)return;
+ if(currentUser)currentUser.default_home=radio.value;
+ applyHomePreference();
+ const hint=document.querySelector('#defaultHomeHint');
+ if(hint)hint.textContent=radio.value==='videos'?'ستفتح مكتبة الفيديوهات تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.':'ستفتح مكتبة قوائم التشغيل تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.';
+ markSettingsDirty();
+}));
 document.querySelector('#categoryForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#categoryStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إنشاء التصنيف…';try{await meFetch('/api/me/categories',{name:document.querySelector('#categoryName').value.trim()});document.querySelector('#categoryName').value='';await loadUserSettings();await loadFeed();status.textContent='تم إنشاء التصنيف في مكتبتك.'}catch(err){status.textContent=err.message}finally{button.disabled=false}});
 document.querySelector('#channelForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#channelStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إضافة القناة…';try{const result=await meFetch('/api/me/channels',{channel:document.querySelector('#channelUrl').value.trim(),category_id:document.querySelector('#channelCategory').value});document.querySelector('#channelUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة ${result.title}. ستُجلب الفيديوهات المنشورة من الآن فصاعدًا.`}catch(err){status.textContent=err.message}finally{button.disabled=false}});
 document.querySelector('#playlistForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#playlistStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ قراءة القائمة وتسجيل الفيديوهات الموجودة فيها الآن…';try{const result=await meFetch('/api/me/playlists',{playlist:document.querySelector('#playlistUrl').value.trim(),category_id:document.querySelector('#playlistCategory').value});document.querySelector('#playlistUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة «${result.title}». سُجلت ${result.baseline_count} فيديو حاليًا؛ سيُجلب ما يُضاف بعد ذلك فقط.`}catch(err){status.textContent=err.message}finally{button.disabled=false}});

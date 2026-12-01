@@ -17,7 +17,7 @@ SYNC_MIN_INTERVAL = 600  # seconds; silent background sync is throttled per user
 if len(APP_SECRET) < 32: raise RuntimeError('APP_SECRET must be configured with at least 32 characters')
 
 SCHEMA = '''
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL, hide_thumbnails INTEGER NOT NULL DEFAULT 0, watch_later_enabled INTEGER NOT NULL DEFAULT 0, usage_limits_enabled INTEGER NOT NULL DEFAULT 0, username TEXT, account_type TEXT NOT NULL DEFAULT 'user', parent_user_id INTEGER, parent_mode TEXT NOT NULL DEFAULT 'user');
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL, hide_thumbnails INTEGER NOT NULL DEFAULT 0, watch_later_enabled INTEGER NOT NULL DEFAULT 0, usage_limits_enabled INTEGER NOT NULL DEFAULT 0, default_home TEXT NOT NULL DEFAULT 'playlists', username TEXT, account_type TEXT NOT NULL DEFAULT 'user', parent_user_id INTEGER, parent_mode TEXT NOT NULL DEFAULT 'user');
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, active_child_id INTEGER, expires_at INTEGER NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS child_link_codes (code TEXT PRIMARY KEY, parent_user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER, FOREIGN KEY(parent_user_id) REFERENCES users(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, user_id INTEGER, message TEXT NOT NULL, created_at INTEGER NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id));
@@ -89,6 +89,7 @@ def initialize_database(con):
     if 'hide_thumbnails' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN hide_thumbnails INTEGER NOT NULL DEFAULT 0')
     if 'watch_later_enabled' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN watch_later_enabled INTEGER NOT NULL DEFAULT 0')
     if 'usage_limits_enabled' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN usage_limits_enabled INTEGER NOT NULL DEFAULT 0')
+    if 'default_home' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN default_home TEXT NOT NULL DEFAULT 'playlists'")
     if 'username' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN username TEXT')
     if 'account_type' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'user'")
     if 'parent_user_id' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN parent_user_id INTEGER')
@@ -175,6 +176,9 @@ def valid_email(value):
 
 def valid_account_type(value):
     return value if value in ('user','parent','child') else 'user'
+
+def normalize_default_home(value):
+    return value if value in ('videos','playlists') else 'playlists'
 
 def is_synthetic_email(value):
     return str(value or '').lower().endswith(('@almontaqa.local','@elmontaqa.local'))
@@ -555,14 +559,15 @@ class Handler(BaseHTTPRequestHandler):
                 row=con.execute('''SELECT users.id,users.email,users.name,users.username,COALESCE(users.account_type,'user') AS account_type,
                     users.parent_user_id,COALESCE(users.parent_mode,'user') AS parent_mode,users.created_at,
                     COALESCE(users.hide_thumbnails,0) AS hide_thumbnails,COALESCE(users.watch_later_enabled,0) AS watch_later_enabled,
-                    COALESCE(users.usage_limits_enabled,0) AS usage_limits_enabled,sessions.active_child_id
+                    COALESCE(users.usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(users.default_home,'playlists') AS default_home,sessions.active_child_id
                     FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>?''',(hashlib.sha256(raw.encode()).hexdigest(),int(time.time()))).fetchone()
                 if not row:return None
                 owner_id=row['id'];owner_name=row['name']
                 if row['active_child_id']:
                     child=con.execute('''SELECT id,email,name,username,COALESCE(account_type,'user') AS account_type,parent_user_id,
                         COALESCE(parent_mode,'user') AS parent_mode,created_at,COALESCE(hide_thumbnails,0) AS hide_thumbnails,
-                        COALESCE(watch_later_enabled,0) AS watch_later_enabled,COALESCE(usage_limits_enabled,0) AS usage_limits_enabled
+                        COALESCE(watch_later_enabled,0) AS watch_later_enabled,COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,
+                        COALESCE(default_home,'playlists') AS default_home
                         FROM users WHERE id=? AND account_type='child' AND parent_user_id=?''',(row['active_child_id'],owner_id)).fetchone()
                     if child:
                         res=dict(child);res['is_supervising']=True;res['supervisor_id']=owner_id;res['supervisor_name']=owner_name
@@ -571,7 +576,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     res=dict(row);res.pop('active_child_id',None);res['is_supervising']=False;res['supervisor_id']=None;res['supervisor_name']=None
                 res['account_type']=res.get('account_type') or 'user';res['parent_mode']=res.get('parent_mode') or 'user'
-                res['hide_thumbnails']=bool(res['hide_thumbnails']);res['watch_later_enabled']=bool(res['watch_later_enabled']);res['usage_limits_enabled']=bool(res['usage_limits_enabled'])
+                res['hide_thumbnails']=bool(res['hide_thumbnails']);res['watch_later_enabled']=bool(res['watch_later_enabled']);res['usage_limits_enabled']=bool(res['usage_limits_enabled']);res['default_home']=normalize_default_home(res.get('default_home'))
                 if res['account_type']=='child' and not res['is_supervising'] and res.get('parent_user_id'):
                     parent=con.execute('SELECT name FROM users WHERE id=?',(res['parent_user_id'],)).fetchone()
                     res['supervisor_name']=parent['name'] if parent else None
@@ -595,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
         return [dict(row) for row in rows]
     def user_payload(self,con,user):
         if not user:return None
-        keys=('id','name','email','username','account_type','parent_mode','created_at','hide_thumbnails','watch_later_enabled','usage_limits_enabled','is_supervising','supervisor_id','supervisor_name','parent_user_id')
+        keys=('id','name','email','username','account_type','parent_mode','created_at','hide_thumbnails','watch_later_enabled','usage_limits_enabled','default_home','is_supervising','supervisor_id','supervisor_name','parent_user_id')
         payload={key:user.get(key) for key in keys}
         payload['email']='' if is_synthetic_email(payload.get('email')) else payload.get('email')
         payload['account_type']=payload.get('account_type') or 'user'
@@ -771,7 +776,7 @@ class Handler(BaseHTTPRequestHandler):
                 channels=[dict(row) for row in con.execute('SELECT ch.id,ch.youtube_channel_id,ch.title,ch.category_id,ch.ignore_shorts,c.name AS category FROM user_channels ch JOIN user_categories c ON c.id=ch.category_id WHERE ch.user_id=? ORDER BY ch.id',(user['id'],))]
                 playlists=[dict(row) for row in con.execute('SELECT pl.id,pl.youtube_playlist_id,pl.title,pl.category_id,c.name AS category FROM user_playlists pl JOIN user_categories c ON c.id=pl.category_id WHERE pl.user_id=? ORDER BY pl.id',(user['id'],))]
             finally:con.close()
-            return self.send_json(200,{'categories':categories,'channels':channels,'playlists':playlists,'hide_thumbnails':bool(user.get('hide_thumbnails')),'watch_later_enabled':bool(user.get('watch_later_enabled')),'usage_limits_enabled':bool(user.get('usage_limits_enabled'))})
+            return self.send_json(200,{'categories':categories,'channels':channels,'playlists':playlists,'hide_thumbnails':bool(user.get('hide_thumbnails')),'watch_later_enabled':bool(user.get('watch_later_enabled')),'usage_limits_enabled':bool(user.get('usage_limits_enabled')),'default_home':normalize_default_home(user.get('default_home'))})
         if path=='/api/admin/feedback':
             if not self.need_admin():return
             con=db(); rows=con.execute('SELECT feedback.message,feedback.created_at,users.name,users.email FROM feedback LEFT JOIN users ON users.id=feedback.user_id ORDER BY feedback.created_at DESC LIMIT 500').fetchall(); con.close(); return self.send_json(200,{'feedback':[dict(r) for r in rows]})
@@ -889,6 +894,8 @@ class Handler(BaseHTTPRequestHandler):
                     con.execute('UPDATE users SET watch_later_enabled=? WHERE id=?',(1 if data.get('watch_later_enabled') else 0,user['id']))
                 if 'usage_limits_enabled' in data:
                     con.execute('UPDATE users SET usage_limits_enabled=? WHERE id=?',(1 if data.get('usage_limits_enabled') else 0,user['id']))
+                if 'default_home' in data:
+                    con.execute('UPDATE users SET default_home=? WHERE id=?',(normalize_default_home(data.get('default_home')),user['id']))
                 totals={'removed_videos':0,'kept_shared_videos':0}
                 for channel_id in removals['remove_channel_ids']:
                     result=remove_channel_from_library(con,user['id'],channel_id);totals['removed_videos']+=result['removed_videos'];totals['kept_shared_videos']+=result['kept_shared_videos']
@@ -920,10 +927,11 @@ class Handler(BaseHTTPRequestHandler):
                 if 'hide_thumbnails' in data:con.execute('UPDATE users SET hide_thumbnails=? WHERE id=?',(1 if data.get('hide_thumbnails') else 0,user['id']))
                 if 'watch_later_enabled' in data:con.execute('UPDATE users SET watch_later_enabled=? WHERE id=?',(1 if data.get('watch_later_enabled') else 0,user['id']))
                 if 'usage_limits_enabled' in data:con.execute('UPDATE users SET usage_limits_enabled=? WHERE id=?',(1 if data.get('usage_limits_enabled') else 0,user['id']))
+                if 'default_home' in data:con.execute('UPDATE users SET default_home=? WHERE id=?',(normalize_default_home(data.get('default_home')),user['id']))
                 con.commit()
-                row=con.execute('SELECT hide_thumbnails,watch_later_enabled,usage_limits_enabled FROM users WHERE id=?',(user['id'],)).fetchone()
+                row=con.execute('SELECT hide_thumbnails,watch_later_enabled,usage_limits_enabled,default_home FROM users WHERE id=?',(user['id'],)).fetchone()
             finally:con.close()
-            return self.send_json(200,{'ok':True,'hide_thumbnails':bool(row['hide_thumbnails']),'watch_later_enabled':bool(row['watch_later_enabled']),'usage_limits_enabled':bool(row['usage_limits_enabled'])})
+            return self.send_json(200,{'ok':True,'hide_thumbnails':bool(row['hide_thumbnails']),'watch_later_enabled':bool(row['watch_later_enabled']),'usage_limits_enabled':bool(row['usage_limits_enabled']),'default_home':normalize_default_home(row['default_home'])})
         if path=='/api/register':
             name=str(data.get('name','')).strip()[:80]
             account_type=valid_account_type(str(data.get('account_type','user')))
@@ -947,7 +955,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw=secrets.token_urlsafe(32)
                 con.execute('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)',(hashlib.sha256(raw.encode()).hexdigest(),user_id,int(time.time())+30*86400))
                 con.commit()
-                user=dict(con.execute('SELECT id,email,name,username,account_type,parent_user_id,parent_mode,created_at,hide_thumbnails,watch_later_enabled,usage_limits_enabled FROM users WHERE id=?',(user_id,)).fetchone())
+                user=dict(con.execute('SELECT id,email,name,username,account_type,parent_user_id,parent_mode,created_at,hide_thumbnails,watch_later_enabled,usage_limits_enabled,default_home FROM users WHERE id=?',(user_id,)).fetchone())
                 user.update({'is_supervising':False,'supervisor_id':None,'supervisor_name':None})
                 return self.send_json(201,{'user':self.user_payload(con,user)},{'Set-Cookie':self.cookie_login(raw)})
             except sqlite3.IntegrityError:
@@ -961,11 +969,11 @@ class Handler(BaseHTTPRequestHandler):
                 if '@' in identifier:
                     user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,
                         COALESCE(hide_thumbnails,0) AS hide_thumbnails,COALESCE(watch_later_enabled,0) AS watch_later_enabled,
-                        COALESCE(usage_limits_enabled,0) AS usage_limits_enabled FROM users WHERE email=?''',(identifier.lower(),)).fetchone()
+                        COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(default_home,'playlists') AS default_home FROM users WHERE email=?''',(identifier.lower(),)).fetchone()
                 else:
                     user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,
                         COALESCE(hide_thumbnails,0) AS hide_thumbnails,COALESCE(watch_later_enabled,0) AS watch_later_enabled,
-                        COALESCE(usage_limits_enabled,0) AS usage_limits_enabled FROM users WHERE username=? COLLATE NOCASE''',(identifier,)).fetchone()
+                        COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(default_home,'playlists') AS default_home FROM users WHERE username=? COLLATE NOCASE''',(identifier,)).fetchone()
                 if not user or not verify_password(password,user['password_hash']):
                     return self.send_json(401,{'error':'بيانات الدخول غير صحيحة'})
                 raw=secrets.token_urlsafe(32)
@@ -1026,7 +1034,7 @@ class Handler(BaseHTTPRequestHandler):
                 if identity_changed and not verify_password(str(data.get('current_password','')),row['password_hash']):
                     return self.send_json(403,{'error':'أدخل كلمة المرور الحالية لتغيير اسم المستخدم أو البريد'})
                 con.execute('UPDATE users SET name=?,username=?,email=? WHERE id=?',(name,username,email,user['id']));con.commit()
-                updated=dict(con.execute('SELECT id,email,name,username,account_type,parent_user_id,parent_mode,created_at,hide_thumbnails,watch_later_enabled,usage_limits_enabled FROM users WHERE id=?',(user['id'],)).fetchone())
+                updated=dict(con.execute('SELECT id,email,name,username,account_type,parent_user_id,parent_mode,created_at,hide_thumbnails,watch_later_enabled,usage_limits_enabled,default_home FROM users WHERE id=?',(user['id'],)).fetchone())
                 updated.update({'is_supervising':False,'supervisor_id':None,'supervisor_name':None})
                 return self.send_json(200,{'ok':True,'user':self.user_payload(con,updated)})
             except sqlite3.IntegrityError:
