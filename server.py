@@ -775,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/admin/feedback':
             if not self.need_admin():return
             con=db(); rows=con.execute('SELECT feedback.message,feedback.created_at,users.name,users.email FROM feedback LEFT JOIN users ON users.id=feedback.user_id ORDER BY feedback.created_at DESC LIMIT 500').fetchall(); con.close(); return self.send_json(200,{'feedback':[dict(r) for r in rows]})
-        if path in ('/','/statistics','/watch','/playlists','/supervision','/settings','/account','/login','/register'):
+        if path in ('/','/statistics','/watch','/playlists','/videos','/supervision','/settings','/account','/login','/register'):
             try:
                 with open('index.html','rb') as f: body=f.read()
                 self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','same-origin'); self.end_headers(); self.wfile.write(body)
