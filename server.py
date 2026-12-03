@@ -628,6 +628,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed=urlparse(self.path); path=parsed.path
         if path=='/health':return self.send_json(200,{'ok':True})
+        if path=='/sw.js':
+            try:
+                with open('sw.js','rb') as f:body=f.read()
+                self.send_response(200);self.send_header('Content-Type','application/javascript; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Service-Worker-Allowed','/');self.send_header('Cache-Control','no-cache');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(body)
+            except OSError:self.send_error(404)
+            return
         if path in ('/icon.svg','/favicon.ico','/favicon.png','/favicon-96x96.png','/apple-touch-icon.png','/apple-touch-icon-180.png','/icon-192.png','/icon-512.png','/og.png','/site.webmanifest'):
             asset={
                 '/icon.svg':('icon.svg','image/svg+xml'),
