@@ -3445,7 +3445,7 @@ themeToggle.addEventListener('click',toggleTheme);
 document.querySelector('#authThemeToggle').addEventListener('click',toggleTheme);
 const landingThemeToggle=document.querySelector('#landingThemeToggle');
 if(landingThemeToggle)landingThemeToggle.addEventListener('click',toggleTheme);
-document.querySelector('#homeLogo').addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();if(location.pathname==='/'&&!location.search&&!location.hash)location.reload();else location.assign('/')});
+document.querySelector('#homeLogo').addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const target=currentUser?(currentUser.parent_only?'/supervision':defaultHomePath()):'/';if(location.pathname===target&&!location.search&&!location.hash)location.reload();else location.assign(target)});
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const YOUTUBE_THUMB_STEPS=['maxresdefault','sddefault','hqdefault','mqdefault'];
 const YOUTUBE_COMPACT_THUMB_STEPS=['hqdefault','mqdefault'];
@@ -4488,6 +4488,8 @@ function defaultHomePath(){return currentDefaultHome()==='videos'?'/videos':'/pl
 function applyHomePreference(){
  const home=currentDefaultHome();
  document.documentElement.dataset.home=home;
+ const logo=document.querySelector('#homeLogo');
+ if(logo)logo.setAttribute('href',currentUser?(currentUser.parent_only?'/supervision':defaultHomePath()):'/');
  const videos=document.querySelector('#navVideos'),playlists=document.querySelector('#navPlaylists');
  const drawerVideos=document.querySelector('#drawerLibraryNav'),drawerPlaylists=document.querySelector('#drawerPlaylistNav');
  const main=document.querySelector('#mainNav'),drawer=document.querySelector('#drawerNavigation');
@@ -4582,7 +4584,7 @@ async function loadCurrentPage(){
  if(watchPage){if(collectionPlayerPage){openWatchPageVideo();return}if(!currentUser){openWatchPageVideo();return}const loaded=await loadFeed();if(loaded)openWatchPageVideo();else{document.querySelector('#watchPageNotice').textContent='تعذر تحميل الفيديو من مكتبتك. أعد تحميل التبويب للمحاولة.';document.querySelector('#watchPageNotice').hidden=false}return}
  activeLibraryType='video';if(currentUser){setSyncStatus('syncing');await loadFeed();autoSyncVideos()}else{videos=[];categories=[];render()}
 }
-async function loadUser(){try{const result=await api('/api/me');currentUser=result.user}catch{currentUser=null}syncUser();document.body.classList.remove('auth-pending');await loadCurrentPage();startLiveUpdates()}
+async function loadUser(){try{const result=await api('/api/me');currentUser=result.user}catch{currentUser=null}if(currentUser&&location.pathname==='/'){location.replace(currentUser.parent_only?'/supervision':defaultHomePath());return}syncUser();document.body.classList.remove('auth-pending');await loadCurrentPage();startLiveUpdates()}
 async function refreshUser(){const result=await api('/api/me');currentUser=result.user;syncUser();return currentUser}
 const EYE_OPEN='<svg data-eye-on viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.2 12S5.8 5.3 12 5.3 21.8 12 21.8 12 18.2 18.7 12 18.7 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
 const EYE_OFF='<svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.4 6.2A9.9 9.9 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17.9 17.9 0 0 1-3.3 3.9"/><path d="M6.5 7.5A17.7 17.7 0 0 0 2.2 12S5.8 18 12 18c1 0 1.9-.15 2.8-.43"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
