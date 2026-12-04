@@ -2814,6 +2814,16 @@ body.sx-detail-open{overflow:hidden}
       color:#F8FAFC;
       border:1px solid rgba(255,255,255,.12);
     }
+    .settings-dialog #settingsStatus.is-error{
+      display:block;
+      margin:12px 0 0;
+      padding:11px 14px;
+      border-radius:11px;
+      border:1px solid color-mix(in srgb,var(--app-danger) 30%,transparent);
+      background:var(--app-danger-soft);
+      color:var(--app-danger);
+      font-weight:600;
+    }
 
     @media(prefers-reduced-motion:reduce){
       .card:hover .thumb img{transform:none}
@@ -3346,7 +3356,7 @@ body.sx-detail-open{overflow:hidden}
   </div>
   <div class="modal settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="dialog admin-dialog settings-dialog">
-      <div class="settings-title-row"><div class="screen-head-copy"><h2 id="settingsTitle">الإعدادات</h2><p>مكتباتك وتصنيفاتك وحدود وقت الاستخدام.</p></div><button type="button" class="channel-list-save" id="saveAllSettings" disabled>حفظ التغييرات</button></div>
+      <div class="settings-title-row"><div class="screen-head-copy"><h2 id="settingsTitle">الإعدادات</h2><p>مكتباتك وتصنيفاتك وحدود وقت الاستخدام — تُحفظ التغييرات تلقائيًا وفورًا.</p></div></div>
       
       <nav class="settings-tabs settings-main-tabs" aria-label="الإعدادات الرئيسية">
         <button class="settings-tab" type="button" data-settings-main="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg><span>إعدادات عامة</span></button>
@@ -3429,7 +3439,7 @@ body.sx-detail-open{overflow:hidden}
  <dialog class="usage-dialog" id="usageLimitsDialog" aria-labelledby="usageLimitsTitle">
    <button type="button" class="close" id="closeUsageLimits" aria-label="إغلاق">×</button>
    <h2 id="usageLimitsTitle">حدود وقت الاستخدام اليومي</h2>
-   <p class="usage-dialog-caption">حدّد حدًا أقصى لوقت المشاهدة اليومي لكل تصنيف على حدة. عند الوصول إلى الحد يوصلك تنبيه فقط، والفيديو يكمّل من غير توقف. بعد التعديل اقفل النافذة واضغط «حفظ التغييرات» فوق.</p>
+   <p class="usage-dialog-caption">حدّد حدًا أقصى لوقت المشاهدة اليومي لكل تصنيف على حدة. عند الوصول إلى الحد يوصلك تنبيه فقط، والفيديو يكمّل من غير توقف. تُحفظ التعديلات تلقائيًا فور تغييرها.</p>
    <div id="usageLimitList" class="usage-limit-list"></div>
  </dialog>
  <dialog class="player-dialog" id="videoPlayer" aria-labelledby="playerTitle"><button type="button" class="close" id="closePlayer" aria-label="إغلاق المشغل">×</button><h2 id="playerTitle"></h2><div class="player-frame" id="playerFrame" dir="ltr"></div><div id="playerWatchStatus" class="quiet" role="status" aria-live="polite"></div><div class="watch-page-notice" id="watchPageNotice" role="status" aria-live="polite" hidden></div></dialog>
@@ -4373,15 +4383,35 @@ function setCollectionStatus(message,error=false){for(const id of ['collectionSt
 function renderCollectionSettings(){
  const categorySelect=document.querySelector('#collectionPlaylistCategory');categorySelect.innerHTML='<option value="">اختر التصنيف</option>'+collectionCategories.map(category=>`<option value="${category.id}">${esc(category.name)}</option>`).join('');
   const manager=document.querySelector('#collectionCategoryManager');manager.innerHTML=collectionCategories.map(category=>{const relatedPlaylists=collectionPlaylists.filter(item=>Number(item.category_id)===Number(category.id));return `<div class="category-row settings-menu-row" data-collection-category-id="${category.id}" data-pending-remove="false"><span class="category-title">${esc(category.name)}</span><button type="button" class="category-menu-toggle settings-menu-toggle" data-collection-category-menu-toggle aria-label="خيارات التصنيف ${esc(category.name)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover category-edit-menu" hidden><div class="settings-menu-heading"><strong>إعدادات التصنيف</strong><span>${esc(category.name)}</span></div><label>اسم التصنيف<input data-collection-category-name aria-label="اسم التصنيف ${esc(category.name)}" value="${esc(category.name)}"></label><section class="category-related-group"><div class="category-related-heading"><span>قوائم التشغيل المرتبطة</span><span class="category-related-count">${arabicNumber(relatedPlaylists.length)}</span></div>${relatedPlaylists.length?`<ul class="category-related-list">${relatedPlaylists.map(item=>`<li>${esc(item.title)}</li>`).join('')}</ul>`:'<span class="category-related-empty">لا توجد قوائم تشغيل مرتبطة بهذا التصنيف.</span>'}</section><button type="button" class="remove-category" data-stage-collection-category-remove>إزالة</button></div><div class="category-pending-note" hidden><span>ستُزال عند حفظ التغييرات</span><button type="button" data-cancel-collection-category-remove>تراجع</button></div></div>`}).join('')||'<div class="admin-list">أضف أول تصنيف لقوائم التشغيل.</div>';
-  manager.querySelectorAll('[data-collection-category-name]').forEach(input=>input.oninput=()=>{input.closest('.category-row').querySelector('.category-title').textContent=input.value;markSettingsDirty()});
+  manager.querySelectorAll('[data-collection-category-name]').forEach(input=>{
+   input.oninput=()=>{input.closest('.category-row').querySelector('.category-title').textContent=input.value};
+   input.onchange=async()=>{
+    const row=input.closest('.category-row'),id=Number(row.dataset.collectionCategoryId),name=input.value.trim();
+    if(!name){showSettingsFeedback('اسم التصنيف لا يمكن أن يكون فارغًا.',true);await loadPlaylistSettings();return}
+    await saveSettingsPatch({collection_categories:[{category_id:id,name}]},{successMessage:'تم تحديث اسم التصنيف',reloadCollection:true});
+   };
+  });
   manager.querySelectorAll('[data-collection-category-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.category-row').querySelector('.category-edit-menu'),button));
-  manager.querySelectorAll('[data-stage-collection-category-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.category-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.category-edit-menu').hidden=true;row.querySelector('[data-collection-category-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.category-pending-note').hidden=false;markSettingsDirty()});
- manager.querySelectorAll('[data-cancel-collection-category-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.category-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.category-pending-note').hidden=true;markSettingsDirty()});
- const playlistManager=document.querySelector('#collectionPlaylistManager');playlistManager.innerHTML=collectionPlaylists.map(item=>`<div class="playlist-row collection-managed-row settings-menu-row" data-collection-managed-playlist="${item.id}" data-pending-remove="false"><span class="playlist-title">${esc(item.title)}</span><button type="button" class="playlist-row-menu-toggle settings-menu-toggle" data-collection-playlist-menu-toggle aria-label="خيارات قائمة ${esc(item.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover playlist-edit-popover" hidden><div class="settings-menu-heading"><strong>إعدادات قائمة التشغيل</strong><span>${esc(item.title)}</span></div><label>التصنيف<select data-collection-managed-category aria-label="تصنيف ${esc(item.title)}">${collectionCategories.map(category=>`<option value="${category.id}" ${Number(category.id)===Number(item.category_id)?'selected':''}>${esc(category.name)}</option>`).join('')}</select></label><button type="button" class="remove-playlist" data-stage-collection-playlist-remove>إزالة</button></div><div class="playlist-pending-note" hidden><span>ستُزال عند حفظ التغييرات</span><button type="button" data-cancel-collection-playlist-remove>تراجع</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قوائم تشغيل إلى هذه المكتبة بعد.</div>';
+  manager.querySelectorAll('[data-stage-collection-category-remove]').forEach(button=>button.onclick=async()=>{
+   const row=button.closest('.category-row'),id=Number(row.dataset.collectionCategoryId),name=row.querySelector('.category-title')?.textContent?.trim()||'هذا التصنيف';
+   closeAllSettingsMenus();
+   const linked=collectionPlaylists.filter(item=>Number(item.category_id)===id);
+   if(linked.length){showSettingsFeedback(`لا يمكن إزالة تصنيف «${name}» لوجود قوائم تشغيل مرتبطة به (${linked.map(i=>i.title).slice(0,3).join('، ')}). انقلها لتصنيف آخر أو أزلها أولًا.`,true);return}
+   if(!window.confirm(`هل تريد إزالة تصنيف «${name}» نهائيًا؟`))return;
+   await saveSettingsPatch({remove_collection_category_ids:[id]},{successMessage:`تمت إزالة تصنيف «${name}»`,reloadCollection:true});
+  });
+ const playlistManager=document.querySelector('#collectionPlaylistManager');playlistManager.innerHTML=collectionPlaylists.map(item=>`<div class="playlist-row collection-managed-row settings-menu-row" data-collection-managed-playlist="${item.id}" data-pending-remove="false"><span class="playlist-title">${esc(item.title)}</span><button type="button" class="playlist-row-menu-toggle settings-menu-toggle" data-collection-playlist-menu-toggle aria-label="خيارات قائمة ${esc(item.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover playlist-edit-popover" hidden><div class="settings-menu-heading"><strong>إعدادات قائمة التشغيل</strong><span>${esc(item.title)}</span></div><label>التصنيف<select data-collection-managed-category aria-label="تصنيف ${esc(item.title)}">${collectionCategories.map(category=>`<option value="${category.id}" ${Number(category.id)===Number(item.category_id)?'selected':''}>${esc(category.name)}</option>`).join('')}</select></label><button type="button" class="remove-playlist" data-stage-collection-playlist-remove>إزالة</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قوائم تشغيل إلى هذه المكتبة بعد.</div>';
   playlistManager.querySelectorAll('[data-collection-playlist-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.playlist-row').querySelector('.playlist-edit-popover'),button));
- playlistManager.querySelectorAll('[data-collection-managed-category]').forEach(select=>select.onchange=markSettingsDirty);
- playlistManager.querySelectorAll('[data-stage-collection-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.playlist-edit-popover').hidden=true;row.querySelector('[data-collection-playlist-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.playlist-pending-note').hidden=false;markSettingsDirty()});
- playlistManager.querySelectorAll('[data-cancel-collection-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.playlist-pending-note').hidden=true;markSettingsDirty()});
+ playlistManager.querySelectorAll('[data-collection-managed-category]').forEach(select=>select.onchange=async()=>{
+  const row=select.closest('.playlist-row'),id=Number(row.dataset.collectionManagedPlaylist);
+  await saveSettingsPatch({collection_playlists:[{playlist_id:id,category_id:Number(select.value)}]},{successMessage:'تم نقل قائمة التشغيل للتصنيف الجديد',reloadCollection:true});
+ });
+ playlistManager.querySelectorAll('[data-stage-collection-playlist-remove]').forEach(button=>button.onclick=async()=>{
+  const row=button.closest('.playlist-row'),id=Number(row.dataset.collectionManagedPlaylist),title=row.querySelector('.playlist-title')?.textContent?.trim()||'قائمة التشغيل';
+  closeAllSettingsMenus();
+  if(!window.confirm(`هل تريد إزالة قائمة التشغيل «${title}» وكل فيديوهاتها من المكتبة؟`))return;
+  await saveSettingsPatch({remove_collection_playlist_ids:[id]},{successMessage:`تمت إزالة «${title}»`,reloadCollection:true});
+ });
  applySettingsSearch('collectionPlaylists');
 }
 const settingsSearchTargets={
@@ -4922,8 +4952,17 @@ const settingsModal=document.querySelector('#settingsModal');
  function showAppNotice(message){const notice=document.querySelector('#appNotice');if(!notice)return;notice.textContent=message;notice.hidden=false;if(appNoticeTimer)clearTimeout(appNoticeTimer);appNoticeTimer=setTimeout(()=>{notice.hidden=true},10000)}
  function noticeUsageLimit(result){const limit=Number(result?.limit_minutes||0);if(!(limit>0))return;const dayKey=`${localDateKey()}:${result.category_id??result.category_name??''}`;if(usageNoticeShown.has(dayKey))return;usageNoticeShown.add(dayKey);try{if(localStorage.getItem('usage-limit-notice:'+dayKey))return;localStorage.setItem('usage-limit-notice:'+dayKey,'1')}catch{}showAppNotice(`خلص حد وقتك النهارده في تصنيف «${result.category_name||'التصنيف'}» (${formatLimitMinutes(limit)}). الفيديو هيكمّل عادي، بس خد بالك من وقتك.`)}
  let activeSettingsMain='video',settingsDirty=false;const activeSettingsSub={video:'channels',collection:'playlists'};
- function markSettingsDirty(){settingsDirty=true;document.querySelector('#saveAllSettings').disabled=false;document.querySelector('#settingsStatus').textContent='لديك تغييرات لم تُحفظ بعد.'}
- function clearSettingsDirty(){settingsDirty=false;document.querySelector('#saveAllSettings').disabled=true}
+ function markSettingsDirty(){}
+ function clearSettingsDirty(){settingsDirty=false}
+ function showSettingsFeedback(message,isError=false){
+  const status=document.querySelector('#settingsStatus');
+  if(status){
+   status.textContent=isError?message:'';
+   status.classList.toggle('is-error',Boolean(isError&&message));
+   status.classList.toggle('show',Boolean(isError&&message));
+  }
+  if(message&&!isError)showAppNotice(message);
+ }
  function usageLimitsSummaryText(){
   const rows=[...document.querySelectorAll('#usageLimitList [data-limit-category-id]')];
   if(!rows.length)return 'مفيش تصنيفات لسه.';
@@ -5002,21 +5041,30 @@ function activateSettingsSub(group,name){closeAllSettingsMenus();activeSettingsS
 document.querySelectorAll('[data-settings-main]').forEach(button=>button.addEventListener('click',()=>activateSettingsMain(button.dataset.settingsMain)));
 document.querySelectorAll('[data-settings-group][data-settings-sub]').forEach(button=>button.addEventListener('click',()=>activateSettingsSub(button.dataset.settingsGroup,button.dataset.settingsSub)));
 async function meFetch(path,data){const response=await fetch(path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,credentials:'same-origin'});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذر تنفيذ الطلب');return result}
- function collectSettingsDraft(){
-  const channelRows=[...document.querySelectorAll('#channelList .channel-row')],playlistRows=[...document.querySelectorAll('#playlistList .playlist-row')],categoryRows=[...document.querySelectorAll('#categoryList [data-category-id]')],collectionCategoryRows=[...document.querySelectorAll('#collectionCategoryManager [data-collection-category-id]')],collectionPlaylistRows=[...document.querySelectorAll('#collectionPlaylistManager [data-collection-managed-playlist]')];
-   const limitRows=[...document.querySelectorAll('#usageLimitList [data-limit-category-id]')],usageLimits=new Map(limitRows.map(row=>{const select=row.querySelector('[data-daily-limit]'),custom=row.querySelector('[data-daily-limit-custom]');const raw=select&&select.value==='custom'?Number(custom?.value):Number(select?.value);const minutes=Number.isFinite(raw)?Math.min(1440,Math.max(0,Math.round(raw))):0;return [Number(row.dataset.limitCategoryId),minutes]}));
-   const htCheckbox=document.querySelector('#settingHideThumbnails'),wlCheckbox=document.querySelector('#settingWatchLater'),ulCheckbox=document.querySelector('#settingUsageLimits');
-    return {hide_thumbnails:htCheckbox?htCheckbox.checked:Boolean(currentUser?.hide_thumbnails),default_home:document.querySelector('input[name="defaultHome"]:checked')?.value||currentUser?.default_home||'playlists',watch_later_enabled:wlCheckbox?wlCheckbox.checked:Boolean(currentUser?.watch_later_enabled),usage_limits_enabled:ulCheckbox?ulCheckbox.checked:Boolean(currentUser?.usage_limits_enabled),channels:channelRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({channel_id:Number(row.dataset.id),category_id:Number(row.querySelector('[data-channel-category]').value),ignore_shorts:row.querySelector('[data-ignore-shorts]').checked})),remove_channel_ids:channelRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.id)),playlists:playlistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.playlistId),category_id:Number(row.querySelector('[data-playlist-category]').value)})),remove_playlist_ids:playlistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.playlistId)),categories:categoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.categoryId),name:row.querySelector('[data-category-name]').value.trim(),daily_limit_minutes:usageLimits.has(Number(row.dataset.categoryId))?usageLimits.get(Number(row.dataset.categoryId)):Number(row.dataset.dailyLimit||0)})),remove_category_ids:categoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.categoryId)),collection_categories:collectionCategoryRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({category_id:Number(row.dataset.collectionCategoryId),name:row.querySelector('[data-collection-category-name]').value.trim()})),remove_collection_category_ids:collectionCategoryRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionCategoryId)),collection_playlists:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove!=='true').map(row=>({playlist_id:Number(row.dataset.collectionManagedPlaylist),category_id:Number(row.querySelector('[data-collection-managed-category]').value)})),remove_collection_playlist_ids:collectionPlaylistRows.filter(row=>row.dataset.pendingRemove==='true').map(row=>Number(row.dataset.collectionManagedPlaylist))}
+ async function saveSettingsPatch(patch,options={}){
+  const {successMessage='تم حفظ التغيير',reloadUser=false,reloadCollection=false,reloadFeed=false}=options;
+  showSettingsFeedback('',false);
+  try{
+   await meFetch('/api/me/settings/save-all',patch);
+   if(currentUser){
+    if('hide_thumbnails' in patch)currentUser.hide_thumbnails=Boolean(patch.hide_thumbnails);
+    if('default_home' in patch)currentUser.default_home=patch.default_home;
+    if('watch_later_enabled' in patch)currentUser.watch_later_enabled=Boolean(patch.watch_later_enabled);
+    if('usage_limits_enabled' in patch)currentUser.usage_limits_enabled=Boolean(patch.usage_limits_enabled);
+   }
+   const tasks=[];
+   if(reloadUser)tasks.push(loadUserSettings());
+   if(reloadCollection)tasks.push(loadPlaylistSettings());
+   if(reloadFeed)tasks.push(loadFeed());
+   if(tasks.length)await Promise.all(tasks);
+   if(successMessage)showSettingsFeedback(successMessage,false);
+   return true;
+  }catch(error){
+   showSettingsFeedback(error.message||'تعذر حفظ التغيير',true);
+   return false;
+  }
  }
- async function saveAllSettings(){
-  if(!settingsDirty)return true;const draft=collectSettingsDraft(),removeCount=draft.remove_channel_ids.length+draft.remove_playlist_ids.length+draft.remove_category_ids.length+draft.remove_collection_category_ids.length+draft.remove_collection_playlist_ids.length;
-  if(removeCount&&!window.confirm(`سيتم تنفيذ ${arabicNumber(removeCount)} عملية إزالة مع حفظ كل التغييرات في الإعدادات. هل تريد المتابعة؟`))return null;
-  const button=document.querySelector('#saveAllSettings'),status=document.querySelector('#settingsStatus');button.disabled=true;status.textContent='جارٍ حفظ تغييرات الإعدادات…';
-  try{await meFetch('/api/me/settings/save-all',draft);if(currentUser){currentUser.hide_thumbnails=Boolean(draft.hide_thumbnails);currentUser.default_home=draft.default_home;currentUser.watch_later_enabled=Boolean(draft.watch_later_enabled);currentUser.usage_limits_enabled=Boolean(draft.usage_limits_enabled)}clearSettingsDirty();await Promise.all([loadUserSettings(),loadPlaylistSettings(),loadFeed()]);status.textContent='تم حفظ التغييرات';return true}
-  catch(error){status.textContent=error.message;return false}
-  finally{button.disabled=!settingsDirty}
- }
- document.querySelector('#saveAllSettings').addEventListener('click',saveAllSettings);
+ async function saveAllSettings(){return true}
 async function loadUserSettings(){
  closeAllSettingsMenus();
  const data=await meFetch('/api/me/settings');
@@ -5031,45 +5079,90 @@ async function loadUserSettings(){
  if(homeHint)homeHint.textContent=home==='videos'?'ستفتح مكتبة الفيديوهات تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.':'ستفتح مكتبة قوائم التشغيل تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.';
  const categoryRoot=document.querySelector('#categoryList');
   categoryRoot.innerHTML=data.categories.map(c=>{const relatedChannels=data.channels.filter(ch=>Number(ch.category_id)===Number(c.id)),relatedPlaylists=data.playlists.filter(item=>Number(item.category_id)===Number(c.id));return `<div class="category-row settings-menu-row" data-category-id="${c.id}" data-daily-limit="${Number(c.daily_limit_minutes)||0}" data-pending-remove="false"><span class="category-title">${esc(c.name)}</span><button type="button" class="category-menu-toggle settings-menu-toggle" data-category-menu-toggle aria-label="خيارات التصنيف ${esc(c.name)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover category-edit-menu" hidden><div class="settings-menu-heading"><strong>إعدادات التصنيف</strong><span>${esc(c.name)}</span></div><label>اسم التصنيف<input data-category-name aria-label="اسم التصنيف ${esc(c.name)}" value="${esc(c.name)}"></label><div class="category-related-groups"><section class="category-related-group"><div class="category-related-heading"><span>القنوات المرتبطة</span><span class="category-related-count">${arabicNumber(relatedChannels.length)}</span></div>${relatedChannels.length?`<ul class="category-related-list">${relatedChannels.map(ch=>`<li>${esc(ch.title)}</li>`).join('')}</ul>`:'<span class="category-related-empty">لا توجد قنوات مرتبطة بهذا التصنيف.</span>'}</section><section class="category-related-group"><div class="category-related-heading"><span>قوائم التشغيل المرتبطة</span><span class="category-related-count">${arabicNumber(relatedPlaylists.length)}</span></div>${relatedPlaylists.length?`<ul class="category-related-list">${relatedPlaylists.map(item=>`<li>${esc(item.title)}</li>`).join('')}</ul>`:'<span class="category-related-empty">لا توجد قوائم تشغيل مرتبطة بهذا التصنيف.</span>'}</section></div><button type="button" class="remove-category" data-stage-category-remove>إزالة</button></div><div class="category-pending-note" hidden><span>سيُزال التصنيف عند حفظ التغييرات</span><button type="button" data-cancel-category-remove>تراجع</button></div></div>`}).join('')||'<div class="admin-list">لم تُنشأ تصنيفات بعد.</div>';
- categoryRoot.querySelectorAll('[data-category-name]').forEach(input=>input.oninput=()=>{input.closest('.category-row').querySelector('.category-title').textContent=input.value;markSettingsDirty()});
-  categoryRoot.querySelectorAll('[data-category-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.category-row').querySelector('.category-edit-menu'),button));
- categoryRoot.querySelectorAll('[data-stage-category-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.category-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.category-edit-menu').hidden=true;row.querySelector('[data-category-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.category-pending-note').hidden=false;markSettingsDirty()});
- categoryRoot.querySelectorAll('[data-cancel-category-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.category-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.category-pending-note').hidden=true;markSettingsDirty()});
+ categoryRoot.querySelectorAll('[data-category-name]').forEach(input=>{
+  input.oninput=()=>{input.closest('.category-row').querySelector('.category-title').textContent=input.value};
+  input.onchange=async()=>{
+   const row=input.closest('.category-row'),id=Number(row.dataset.categoryId),name=input.value.trim(),dailyLimit=Number(row.dataset.dailyLimit||0);
+   if(!name){showSettingsFeedback('اسم التصنيف لا يمكن أن يكون فارغًا.',true);await loadUserSettings();return}
+   await saveSettingsPatch({categories:[{category_id:id,name,daily_limit_minutes:dailyLimit}]},{successMessage:'تم تحديث اسم التصنيف',reloadUser:true,reloadFeed:true});
+  };
+ });
+ categoryRoot.querySelectorAll('[data-category-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.category-row').querySelector('.category-edit-menu'),button));
+ categoryRoot.querySelectorAll('[data-stage-category-remove]').forEach(button=>button.onclick=async()=>{
+  const row=button.closest('.category-row'),id=Number(row.dataset.categoryId),name=row.querySelector('.category-title')?.textContent?.trim()||'هذا التصنيف';
+  closeAllSettingsMenus();
+  const linkedChannels=data.channels.filter(ch=>Number(ch.category_id)===id);
+  const linkedPlaylists=data.playlists.filter(item=>Number(item.category_id)===id);
+  if(linkedChannels.length||linkedPlaylists.length){
+   const names=[...linkedChannels.map(c=>c.title),...linkedPlaylists.map(p=>p.title)];
+   showSettingsFeedback(`لا يمكن إزالة تصنيف «${name}» لوجود مصادر مرتبطة به (${names.slice(0,3).join('، ')}${names.length>3?'…':''}). انقلها لتصنيف آخر أو أزلها أولًا.`,true);
+   return;
+  }
+  if(!window.confirm(`هل تريد إزالة تصنيف «${name}» نهائيًا؟`))return;
+  await saveSettingsPatch({remove_category_ids:[id]},{successMessage:`تمت إزالة تصنيف «${name}»`,reloadUser:true,reloadFeed:true});
+ });
  const limitRoot=document.querySelector('#usageLimitList');
  if(limitRoot){
   limitRoot.innerHTML=data.categories.map(c=>{
    const current=Math.max(0,Math.round(Number(c.daily_limit_minutes)||0)),isPreset=limitPresetValues.includes(current);
-   return `<div class="usage-limit-row ${current>0?'has-limit':''}" data-limit-category-id="${c.id}"><span class="usage-limit-name">${esc(c.name)}</span><div class="usage-limit-controls"><select data-daily-limit aria-label="حد وقت الاستخدام اليومي لتصنيف ${esc(c.name)}">${limitPresetValues.map(value=>`<option value="${value}" ${value===current?'selected':''}>${formatLimitMinutes(value)}</option>`).join('')}<option value="custom" ${isPreset?'':'selected'}>مدة مخصصة</option></select><span class="usage-limit-custom" ${isPreset?'hidden':''}><input type="number" min="1" max="1440" step="5" inputmode="numeric" data-daily-limit-custom aria-label="عدد دقائق حد تصنيف ${esc(c.name)}" value="${isPreset?'':current||60}"><span>دقيقة</span></span></div></div>`;
+   return `<div class="usage-limit-row ${current>0?'has-limit':''}" data-limit-category-id="${c.id}" data-limit-category-name="${esc(c.name)}"><span class="usage-limit-name">${esc(c.name)}</span><div class="usage-limit-controls"><select data-daily-limit aria-label="حد وقت الاستخدام اليومي لتصنيف ${esc(c.name)}">${limitPresetValues.map(value=>`<option value="${value}" ${value===current?'selected':''}>${formatLimitMinutes(value)}</option>`).join('')}<option value="custom" ${isPreset?'':'selected'}>مدة مخصصة</option></select><span class="usage-limit-custom" ${isPreset?'hidden':''}><input type="number" min="1" max="1440" step="5" inputmode="numeric" data-daily-limit-custom aria-label="عدد دقائق حد تصنيف ${esc(c.name)}" value="${isPreset?'':current||60}"><span>دقيقة</span></span></div></div>`;
   }).join('')||'<div class="usage-limit-empty">مفيش تصنيفات لسه. أنشئ تصنيفًا الأول عشان تحدد له حد وقت.</div>';
-  limitRoot.querySelectorAll('[data-daily-limit]').forEach(select=>{select.onchange=()=>{const row=select.closest('.usage-limit-row'),custom=row.querySelector('.usage-limit-custom');custom.hidden=select.value!=='custom';row.classList.toggle('has-limit',select.value!=='0');markSettingsDirty();syncUsageLimitUI()}});
-  limitRoot.querySelectorAll('[data-daily-limit-custom]').forEach(input=>{input.oninput=()=>{markSettingsDirty();syncUsageLimitUI()};input.onblur=()=>{input.value=String(Math.min(1440,Math.max(1,Math.round(Number(input.value)||1))))}});
+  const saveLimitRow=async row=>{
+   const id=Number(row.dataset.limitCategoryId),name=row.dataset.limitCategoryName||'',select=row.querySelector('[data-daily-limit]'),custom=row.querySelector('[data-daily-limit-custom]');
+   const raw=select&&select.value==='custom'?Number(custom?.value):Number(select?.value);
+   const minutes=Number.isFinite(raw)?Math.min(1440,Math.max(0,Math.round(raw))):0;
+   const catRow=document.querySelector(`#categoryList [data-category-id="${id}"]`);
+   if(catRow)catRow.dataset.dailyLimit=String(minutes);
+   syncUsageLimitUI();
+   await saveSettingsPatch({categories:[{category_id:id,name,daily_limit_minutes:minutes}]},{successMessage:'تم حفظ الحد اليومي'});
+  };
+  limitRoot.querySelectorAll('[data-daily-limit]').forEach(select=>{select.onchange=()=>{const row=select.closest('.usage-limit-row'),custom=row.querySelector('.usage-limit-custom');custom.hidden=select.value!=='custom';row.classList.toggle('has-limit',select.value!=='0');saveLimitRow(row)}});
+  limitRoot.querySelectorAll('[data-daily-limit-custom]').forEach(input=>{input.oninput=()=>syncUsageLimitUI();input.onchange=()=>{input.value=String(Math.min(1440,Math.max(1,Math.round(Number(input.value)||1))));saveLimitRow(input.closest('.usage-limit-row'))}});
   syncUsageLimitUI();
  }
  const options='<option value="">اختر التصنيف</option>'+data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
  document.querySelector('#channelCategory').innerHTML=options;document.querySelector('#playlistCategory').innerHTML=options;
  const channelRoot=document.querySelector('#channelList'),channelStatus=document.querySelector('#channelStatus');
- channelRoot.innerHTML=data.channels.map(c=>`<div class="channel-row settings-menu-row" data-id="${c.id}" data-pending-remove="false"><span class="channel-title">${esc(c.title)}</span><button type="button" class="channel-menu-toggle settings-menu-toggle" data-channel-menu-toggle aria-label="خيارات قناة ${esc(c.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover channel-edit-menu" hidden><div class="settings-menu-heading"><strong>إعدادات القناة</strong><span>${esc(c.title)}</span></div><label>التصنيف<select data-channel-category aria-label="تصنيف قناة ${esc(c.title)}">${data.categories.map(cat=>`<option value="${cat.id}" ${cat.id===c.category_id?'selected':''}>${esc(cat.name)}</option>`).join('')}</select></label><label class="settings-option-row"><span class="settings-option-copy"><strong>Disable Shorts</strong><small>إخفاء فيديوهات Shorts</small></span><span class="settings-switch"><input type="checkbox" data-ignore-shorts ${c.ignore_shorts?'checked':''}><span class="settings-switch-track"><span class="settings-switch-thumb"></span></span></span></label><button type="button" class="remove-channel" data-stage-channel-remove>إزالة</button></div><div class="channel-pending-note" hidden><span>ستُزال عند حفظ التغييرات</span><button type="button" data-cancel-channel-remove>تراجع</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قنوات بعد.</div>';
- channelRoot.querySelectorAll('[data-channel-category],[data-ignore-shorts]').forEach(input=>input.onchange=markSettingsDirty);
+ channelRoot.innerHTML=data.channels.map(c=>`<div class="channel-row settings-menu-row" data-id="${c.id}" data-pending-remove="false"><span class="channel-title">${esc(c.title)}</span><button type="button" class="channel-menu-toggle settings-menu-toggle" data-channel-menu-toggle aria-label="خيارات قناة ${esc(c.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover channel-edit-menu" hidden><div class="settings-menu-heading"><strong>إعدادات القناة</strong><span>${esc(c.title)}</span></div><label>التصنيف<select data-channel-category aria-label="تصنيف قناة ${esc(c.title)}">${data.categories.map(cat=>`<option value="${cat.id}" ${cat.id===c.category_id?'selected':''}>${esc(cat.name)}</option>`).join('')}</select></label><label class="settings-option-row"><span class="settings-option-copy"><strong>Disable Shorts</strong><small>إخفاء فيديوهات Shorts</small></span><span class="settings-switch"><input type="checkbox" data-ignore-shorts ${c.ignore_shorts?'checked':''}><span class="settings-switch-track"><span class="settings-switch-thumb"></span></span></span></label><button type="button" class="remove-channel" data-stage-channel-remove>إزالة</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قنوات بعد.</div>';
+ channelRoot.querySelectorAll('[data-channel-category],[data-ignore-shorts]').forEach(input=>input.onchange=async()=>{
+  const row=input.closest('.channel-row'),id=Number(row.dataset.id),categoryId=Number(row.querySelector('[data-channel-category]').value),ignoreShorts=Boolean(row.querySelector('[data-ignore-shorts]').checked);
+  await saveSettingsPatch({channels:[{channel_id:id,category_id:categoryId,ignore_shorts:ignoreShorts}]},{successMessage:'تم تحديث إعدادات القناة',reloadUser:true,reloadFeed:true});
+ });
  channelRoot.querySelectorAll('[data-channel-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.channel-row').querySelector('.channel-edit-menu'),button));
- channelRoot.querySelectorAll('[data-stage-channel-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.channel-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.channel-edit-menu').hidden=true;row.querySelector('[data-channel-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.channel-pending-note').hidden=false;markSettingsDirty()});
- channelRoot.querySelectorAll('[data-cancel-channel-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.channel-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.channel-pending-note').hidden=true;markSettingsDirty()});
+ channelRoot.querySelectorAll('[data-stage-channel-remove]').forEach(button=>button.onclick=async()=>{
+  const row=button.closest('.channel-row'),id=Number(row.dataset.id),title=row.querySelector('.channel-title')?.textContent?.trim()||'هذه القناة';
+  closeAllSettingsMenus();
+  if(!window.confirm(`هل تريد إزالة قناة «${title}» وفيديوهاتها من مكتبتك؟`))return;
+  await saveSettingsPatch({remove_channel_ids:[id]},{successMessage:`تمت إزالة قناة «${title}»`,reloadUser:true,reloadFeed:true});
+ });
  const playlistRoot=document.querySelector('#playlistList');
- playlistRoot.innerHTML=data.playlists.map(p=>`<div class="playlist-row settings-menu-row" data-playlist-id="${p.id}" data-pending-remove="false"><span class="playlist-title">${esc(p.title)}</span><button type="button" class="playlist-row-menu-toggle settings-menu-toggle" data-playlist-menu-toggle aria-label="خيارات قائمة ${esc(p.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover playlist-edit-popover" hidden><div class="settings-menu-heading"><strong>إعدادات القائمة</strong><span>${esc(p.title)}</span></div><label>التصنيف<select data-playlist-category aria-label="تصنيف قائمة ${esc(p.title)}">${data.categories.map(cat=>`<option value="${cat.id}" ${cat.id===p.category_id?'selected':''}>${esc(cat.name)}</option>`).join('')}</select></label><button type="button" class="remove-playlist" data-stage-playlist-remove>إزالة</button></div><div class="playlist-pending-note" hidden><span>ستُزال عند حفظ التغييرات</span><button type="button" data-cancel-playlist-remove>تراجع</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قوائم تشغيل بعد.</div>';
+ playlistRoot.innerHTML=data.playlists.map(p=>`<div class="playlist-row settings-menu-row" data-playlist-id="${p.id}" data-pending-remove="false"><span class="playlist-title">${esc(p.title)}</span><button type="button" class="playlist-row-menu-toggle settings-menu-toggle" data-playlist-menu-toggle aria-label="خيارات قائمة ${esc(p.title)}" aria-expanded="false"><svg class="menu-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button><div class="settings-popover playlist-edit-popover" hidden><div class="settings-menu-heading"><strong>إعدادات القائمة</strong><span>${esc(p.title)}</span></div><label>التصنيف<select data-playlist-category aria-label="تصنيف قائمة ${esc(p.title)}">${data.categories.map(cat=>`<option value="${cat.id}" ${cat.id===p.category_id?'selected':''}>${esc(cat.name)}</option>`).join('')}</select></label><button type="button" class="remove-playlist" data-stage-playlist-remove>إزالة</button></div></div>`).join('')||'<div class="admin-list">لم تُضف قوائم تشغيل بعد.</div>';
  playlistRoot.querySelectorAll('[data-playlist-menu-toggle]').forEach(button=>button.onclick=()=>toggleSettingsMenu(button.closest('.playlist-row').querySelector('.playlist-edit-popover'),button));
- playlistRoot.querySelectorAll('[data-playlist-category]').forEach(select=>select.onchange=markSettingsDirty);
- playlistRoot.querySelectorAll('[data-stage-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='true';row.classList.add('pending-remove');row.querySelector('.playlist-edit-popover').hidden=true;row.querySelector('[data-playlist-menu-toggle]').setAttribute('aria-expanded','false');row.querySelector('.playlist-pending-note').hidden=false;markSettingsDirty()});
- playlistRoot.querySelectorAll('[data-cancel-playlist-remove]').forEach(button=>button.onclick=()=>{const row=button.closest('.playlist-row');row.dataset.pendingRemove='false';row.classList.remove('pending-remove');row.querySelector('.playlist-pending-note').hidden=true;markSettingsDirty()});
+ playlistRoot.querySelectorAll('[data-playlist-category]').forEach(select=>select.onchange=async()=>{
+  const row=select.closest('.playlist-row'),id=Number(row.dataset.playlistId);
+  await saveSettingsPatch({playlists:[{playlist_id:id,category_id:Number(select.value)}]},{successMessage:'تم تحديث تصنيف قائمة التشغيل',reloadUser:true,reloadFeed:true});
+ });
+ playlistRoot.querySelectorAll('[data-stage-playlist-remove]').forEach(button=>button.onclick=async()=>{
+  const row=button.closest('.playlist-row'),id=Number(row.dataset.playlistId),title=row.querySelector('.playlist-title')?.textContent?.trim()||'قائمة التشغيل';
+  closeAllSettingsMenus();
+  if(!window.confirm(`هل تريد إزالة قائمة «${title}» من المتابعة؟`))return;
+  await saveSettingsPatch({remove_playlist_ids:[id]},{successMessage:`تمت إزالة «${title}»`,reloadUser:true,reloadFeed:true});
+ });
  applySettingsSearch('channels');applySettingsSearch('playlists');
  return data
 }
-document.querySelectorAll('#settingHideThumbnails,#settingWatchLater,#settingUsageLimits').forEach(checkbox=>checkbox.addEventListener('change',()=>{markSettingsDirty();if(checkbox.id==='settingUsageLimits')syncUsageLimitUI()}));
-document.querySelectorAll('input[name="defaultHome"]').forEach(radio=>radio.addEventListener('change',()=>{
+document.querySelectorAll('#settingHideThumbnails,#settingWatchLater,#settingUsageLimits').forEach(checkbox=>checkbox.addEventListener('change',async()=>{
+ if(checkbox.id==='settingUsageLimits')syncUsageLimitUI();
+ const key=checkbox.id==='settingHideThumbnails'?'hide_thumbnails':checkbox.id==='settingWatchLater'?'watch_later_enabled':'usage_limits_enabled';
+ await saveSettingsPatch({[key]:checkbox.checked},{successMessage:'تم حفظ الإعداد',reloadFeed:checkbox.id!=='settingUsageLimits'});
+}));
+document.querySelectorAll('input[name="defaultHome"]').forEach(radio=>radio.addEventListener('change',async()=>{
  if(!radio.checked)return;
  if(currentUser)currentUser.default_home=radio.value;
  applyHomePreference();
  const hint=document.querySelector('#defaultHomeHint');
  if(hint)hint.textContent=radio.value==='videos'?'ستفتح مكتبة الفيديوهات تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.':'ستفتح مكتبة قوائم التشغيل تلقائيًا عند تسجيل الدخول وعند الضغط على شعار الموقع.';
- markSettingsDirty();
+ await saveSettingsPatch({default_home:radio.value},{successMessage:'تم حفظ الشاشة الرئيسية الافتراضية'});
 }));
 document.querySelector('#categoryForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#categoryStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إنشاء التصنيف…';try{await meFetch('/api/me/categories',{name:document.querySelector('#categoryName').value.trim()});document.querySelector('#categoryName').value='';await loadUserSettings();await loadFeed();status.textContent='تم إنشاء التصنيف في مكتبتك.'}catch(err){status.textContent=err.message}finally{button.disabled=false}});
 document.querySelector('#channelForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#channelStatus'),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');if(settingsDirty){status.textContent='احفظ التغييرات أولًا قبل الإضافة.';return}button.disabled=true;status.textContent='جارٍ إضافة القناة…';try{const result=await meFetch('/api/me/channels',{channel:document.querySelector('#channelUrl').value.trim(),category_id:document.querySelector('#channelCategory').value});document.querySelector('#channelUrl').value='';await loadUserSettings();status.textContent=`تمت إضافة ${result.title}. ستُجلب الفيديوهات المنشورة من الآن فصاعدًا.`}catch(err){status.textContent=err.message}finally{button.disabled=false}});
