@@ -2825,6 +2825,55 @@ body.sx-detail-open{overflow:hidden}
       font-weight:600;
     }
 
+    /* ===== Admin Dashboard (/admin) ===== */
+    .admin-shell{display:grid;gap:20px;padding:22px 0 44px}
+    .admin-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:26px 28px;border:1px solid var(--app-border);border-radius:18px;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--app-brand) 12%,transparent),transparent 60%),var(--app-surface);box-shadow:var(--app-shadow-sm)}
+    .admin-hero-copy{display:grid;gap:6px;min-width:0}
+    .admin-hero-copy h1{margin:0;font-family:var(--font-display);font-size:clamp(24px,3.2vw,34px);font-weight:700;letter-spacing:-.02em;color:var(--app-text)}
+    .admin-hero-copy p{margin:0;color:var(--app-muted);font-size:13.5px;line-height:1.8;max-width:60ch}
+    .admin-refresh-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--app-border-strong);border-radius:10px;background:var(--app-surface);color:var(--app-text);font:inherit;font-size:13px;font-weight:600;box-shadow:var(--app-shadow-xs)}
+    .admin-refresh-btn:hover{background:var(--app-surface-2);border-color:var(--app-brand)}
+    .admin-refresh-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .admin-kpi{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid var(--app-border);border-radius:16px;background:var(--app-surface);box-shadow:var(--app-shadow-xs)}
+    .admin-kpi:first-child{background:linear-gradient(135deg,#0F172A 0%,#134E4A 100%);border-color:transparent;box-shadow:var(--app-shadow)}
+    html[data-theme="dark"] .admin-kpi:first-child{background:linear-gradient(135deg,#134E4A 0%,#0F172A 100%);border-color:rgba(45,212,191,.25)}
+    .admin-kpi:first-child span,.admin-kpi:first-child small{color:rgba(248,250,252,.78)}
+    .admin-kpi:first-child strong{color:#FFFFFF}
+    .admin-kpi span{font-size:12px;font-weight:600;color:var(--app-muted)}
+    .admin-kpi strong{font-size:26px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--app-text)}
+    .admin-kpi small{font-size:11.5px;color:var(--app-muted)}
+    .admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .admin-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .admin-filter-btn{height:36px;padding:0 13px;border:1px solid var(--app-border);border-radius:9px;background:var(--app-surface);color:var(--app-text-soft);font:inherit;font-size:12.5px;font-weight:600}
+    .admin-filter-btn:hover{background:var(--app-surface-2);border-color:var(--app-border-strong);color:var(--app-text)}
+    .admin-filter-btn.active{background:var(--app-accent);border-color:var(--app-accent);color:var(--app-on-accent)}
+    html[data-theme="dark"] .admin-filter-btn.active{background:#F8FAFC;border-color:#F8FAFC;color:#090B0F}
+    .admin-users-list{display:grid;gap:10px}
+    .admin-user-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 18px;padding:16px 18px;border:1px solid var(--app-border);border-radius:15px;background:var(--app-surface);box-shadow:var(--app-shadow-xs);transition:border-color .15s ease,box-shadow .15s ease}
+    .admin-user-card:hover{border-color:var(--app-border-strong);box-shadow:var(--app-shadow-sm)}
+    .admin-user-card.is-disabled{opacity:.76;border-style:dashed;border-color:color-mix(in srgb,var(--app-danger) 40%,var(--app-border))}
+    .admin-user-main{display:flex;align-items:flex-start;gap:12px;min-width:0}
+    .admin-user-avatar{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--app-accent-soft);color:var(--app-brand);font-size:16px;font-weight:700}
+    .admin-user-card.is-disabled .admin-user-avatar{background:var(--app-danger-soft);color:var(--app-danger)}
+    .admin-user-info{display:grid;gap:5px;min-width:0;flex:1}
+    .admin-user-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .admin-user-head strong{font-size:15px;font-weight:700;color:var(--app-text)}
+    .admin-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:600;background:var(--app-surface-2);color:var(--app-text-soft);border:1px solid var(--app-border)}
+    .admin-badge.is-admin{background:var(--app-accent-soft);color:var(--app-accent-soft-text);border-color:color-mix(in srgb,var(--app-brand) 30%,transparent)}
+    .admin-badge.is-disabled{background:var(--app-danger-soft);color:var(--app-danger);border-color:color-mix(in srgb,var(--app-danger) 30%,transparent)}
+    .admin-user-ident{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--app-muted);direction:ltr;justify-content:flex-end}
+    .admin-user-metrics{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:12px;color:var(--app-muted);font-variant-numeric:tabular-nums}
+    .admin-user-metrics b{color:var(--app-text-soft);font-weight:600}
+    .admin-user-actions{display:flex;align-items:center;gap:8px;flex:none}
+    .admin-btn-toggle{height:36px;padding:0 13px;border:1px solid var(--app-border-strong);border-radius:9px;background:var(--app-surface);color:var(--app-text-soft);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap}
+    .admin-btn-toggle:hover{background:var(--app-surface-2);color:var(--app-text)}
+    .admin-btn-toggle.is-enable{background:var(--app-accent-soft);border-color:color-mix(in srgb,var(--app-brand) 35%,transparent);color:var(--app-accent-soft-text)}
+    .admin-btn-delete{height:36px;padding:0 13px;border:1px solid color-mix(in srgb,var(--app-danger) 35%,transparent);border-radius:9px;background:var(--app-danger-soft);color:var(--app-danger);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap}
+    .admin-btn-delete:hover{filter:brightness(.96)}
+    @media(max-width:900px){.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:680px){.admin-hero{padding:20px 18px}.admin-user-card{grid-template-columns:1fr}.admin-user-actions{width:100%}.admin-user-actions button{flex:1}}
+
     @media(prefers-reduced-motion:reduce){
       .card:hover .thumb img{transform:none}
     }
@@ -2849,6 +2898,7 @@ body.sx-detail-open{overflow:hidden}
       <div class="top-actions">
         <div class="landing-header-actions"><button type="button" class="landing-header-login" data-auth="login">دخول</button><button type="button" class="landing-header-start" data-auth="register">ابدأ الآن</button><button type="button" class="theme-toggle" id="landingThemeToggle" aria-label="تفعيل الوضع الداكن" aria-pressed="false" title="تفعيل الوضع الداكن"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></div>
         <div class="header-actions" id="headerActions" hidden>
+          <a class="icon-btn" id="headerAdmin" href="/admin" aria-label="لوحة الإدارة" title="لوحة الإدارة" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg></a>
           <a class="icon-btn" id="headerSupervision" href="/supervision" aria-label="الإشراف على الأبناء" title="الإشراف على الأبناء"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.75 19.5 6v5.25c0 4.65-3.15 8.85-7.5 10-4.35-1.15-7.5-5.35-7.5-10V6L12 2.75Z"></path><path d="m9.25 12.25 2 2 3.75-4"></path></svg></a>
           <button type="button" class="theme-toggle" id="themeToggle" aria-label="تفعيل الوضع الداكن" aria-pressed="false" title="تفعيل الوضع الداكن"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
           <a class="icon-btn" id="headerStatistics" href="/statistics" aria-label="الإحصائيات" title="الإحصائيات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5h17"></path><rect x="5.5" y="11" width="3" height="8.5" rx="1"></rect><rect x="10.5" y="5" width="3" height="14.5" rx="1"></rect><rect x="15.5" y="8.5" width="3" height="11" rx="1"></rect></svg></a>
@@ -3188,6 +3238,35 @@ body.sx-detail-open{overflow:hidden}
         </div>
       </div>
     </section>
+    <section id="adminView" hidden aria-label="لوحة إدارة الموقع">
+      <div class="admin-shell">
+        <header class="admin-hero">
+          <div class="admin-hero-copy">
+            <span class="sx-kicker">إدارة المنصة</span>
+            <h1>لوحة الإدارة</h1>
+            <p>عرض شامل لجميع مستخدمي «المُنْتَقَى» وإحصاءات المكتبات، مع صلاحية تعطيل أو حذف أي حساب مباشرة.</p>
+          </div>
+          <button type="button" class="admin-refresh-btn" id="adminRefresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg><span>تحديث البيانات</span></button>
+        </header>
+        <div id="adminStatus" class="status" role="status" aria-live="polite"></div>
+        <section class="admin-kpis" id="adminKpis" aria-label="إحصاءات المنصة"></section>
+        <div class="admin-toolbar">
+          <label class="sx-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+            <input id="adminSearch" type="search" placeholder="ابحث بالاسم أو اسم المستخدم أو البريد…" aria-label="بحث في المستخدمين">
+          </label>
+          <div class="admin-filters" id="adminFilters" role="group" aria-label="تصفية المستخدمين">
+            <button type="button" class="admin-filter-btn active" data-admin-filter="all">الكل</button>
+            <button type="button" class="admin-filter-btn" data-admin-filter="user">مستخدمون</button>
+            <button type="button" class="admin-filter-btn" data-admin-filter="parent">أولياء أمور</button>
+            <button type="button" class="admin-filter-btn" data-admin-filter="child">أبناء</button>
+            <button type="button" class="admin-filter-btn" data-admin-filter="disabled">معطّلون</button>
+          </div>
+        </div>
+        <div class="sx-list-meta" id="adminCount"></div>
+        <div class="admin-users-list" id="adminUsersList"></div>
+      </div>
+    </section>
   </main>
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="app-drawer" id="appDrawer" aria-label="قائمة الحساب والتنقل" aria-hidden="true">
@@ -3213,6 +3292,7 @@ body.sx-detail-open{overflow:hidden}
       <a class="drawer-link" id="drawerPlaylistNav" href="/playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 11h10M4 16h7"></path><path d="M17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0V7l4-1v8"></path></svg>مكتبة قوائم التشغيل</a>
       <a class="drawer-link" id="drawerStatisticsNav" href="/statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"></path><path d="M7 15l3.5-4 3 2.5L18 8"></path></svg>الإحصائيات</a>
       <a class="drawer-link" id="drawerSupervisionNav" href="/supervision"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.2-7 9-4-0.8-7-4.6-7-9V6l7-3Z"></path><path d="M9.5 12l1.8 1.8 3.4-3.6"></path></svg>الإشراف على الأبناء</a>
+      <a class="drawer-link" id="drawerAdminNav" href="/admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg>لوحة الإدارة</a>
     </nav>
     <div class="drawer-section" id="drawerChildrenSection" hidden>
       <span class="drawer-label">حسابات الأبناء</span>
@@ -3455,7 +3535,7 @@ themeToggle.addEventListener('click',toggleTheme);
 document.querySelector('#authThemeToggle').addEventListener('click',toggleTheme);
 const landingThemeToggle=document.querySelector('#landingThemeToggle');
 if(landingThemeToggle)landingThemeToggle.addEventListener('click',toggleTheme);
-document.querySelector('#homeLogo').addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const target=currentUser?(currentUser.parent_only?'/supervision':defaultHomePath()):'/';if(location.pathname===target&&!location.search&&!location.hash)location.reload();else location.assign(target)});
+document.querySelector('#homeLogo').addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const target=currentUser?(currentUser.parent_only?'/supervision':defaultHomePath()):'/';if(location.pathname===target&&!location.search&&!location.hash){try{sessionStorage.setItem('almontaqa-refresh-sync','1')}catch{}location.reload()}else location.assign(target)});
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const YOUTUBE_THUMB_STEPS=['maxresdefault','sddefault','hqdefault','mqdefault'];
 const YOUTUBE_COMPACT_THUMB_STEPS=['hqdefault','mqdefault'];
@@ -3650,16 +3730,21 @@ videoPlayer.addEventListener('close',()=>{if(!videoPlayer.open)stopVideoSession(
 document.querySelector('#closePlayer').addEventListener('click',()=>{if(document.body.classList.contains('player-only')){location.assign('/');return}closeVideoPlayer()});
 videoPlayer.addEventListener('click',event=>{if(event.target===videoPlayer){const rect=videoPlayer.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeVideoPlayer()}});
 window.addEventListener('pagehide',()=>{saveWatchTime()});
-const routeParams=new URLSearchParams(location.search),watchPage=location.pathname==='/watch',watchVideoId=routeParams.get('v'),watchSource=routeParams.get('source')==='collection'?'collection':'video',watchPlaylistId=routeParams.get('playlist_id'),statisticsPage=location.pathname==='/statistics',playlistLibraryPage=location.pathname==='/playlists',videoLibraryPage=location.pathname==='/videos',supervisionPage=location.pathname==='/supervision',settingsPage=location.pathname==='/settings',accountPage=location.pathname==='/account',loginPage=location.pathname==='/login',registerPage=location.pathname==='/register',authPageRoute=loginPage||registerPage,collectionPlayerPage=watchPage&&watchSource==='collection';
+const routeParams=new URLSearchParams(location.search),watchPage=location.pathname==='/watch',watchVideoId=routeParams.get('v'),watchSource=routeParams.get('source')==='collection'?'collection':'video',watchPlaylistId=routeParams.get('playlist_id'),statisticsPage=location.pathname==='/statistics',playlistLibraryPage=location.pathname==='/playlists',videoLibraryPage=location.pathname==='/videos',supervisionPage=location.pathname==='/supervision',adminPage=location.pathname==='/admin',settingsPage=location.pathname==='/settings',accountPage=location.pathname==='/account',loginPage=location.pathname==='/login',registerPage=location.pathname==='/register',authPageRoute=loginPage||registerPage,collectionPlayerPage=watchPage&&watchSource==='collection';
 if(collectionPlayerPage)activeLibraryType='collection';
 document.body.classList.toggle('player-only',watchPage);
 document.body.classList.toggle('app-screen-mode',settingsPage||accountPage);
-document.querySelector('#libraryView').hidden=statisticsPage||watchPage||playlistLibraryPage||supervisionPage||authPageRoute||settingsPage||accountPage;
+document.querySelector('#libraryView').hidden=statisticsPage||watchPage||playlistLibraryPage||supervisionPage||adminPage||authPageRoute||settingsPage||accountPage;
 document.querySelector('#playlistLibraryView').hidden=!playlistLibraryPage;
 document.querySelector('#statisticsView').hidden=!statisticsPage;
 document.querySelector('#supervisionView').hidden=!supervisionPage;
-document.querySelector(statisticsPage?'#drawerStatisticsNav':playlistLibraryPage?'#drawerPlaylistNav':supervisionPage?'#drawerSupervisionNav':'#drawerLibraryNav').classList.add('active');
-if(!settingsPage&&!accountPage)document.querySelector(playlistLibraryPage?'#navPlaylists':'#navVideos').classList.add('active');
+document.querySelector('#adminView').hidden=!adminPage;
+document.querySelector(adminPage?'#drawerAdminNav':statisticsPage?'#drawerStatisticsNav':playlistLibraryPage?'#drawerPlaylistNav':supervisionPage?'#drawerSupervisionNav':'#drawerLibraryNav').classList.add('active');
+if(!settingsPage&&!accountPage&&!statisticsPage&&!supervisionPage&&!adminPage)document.querySelector(playlistLibraryPage?'#navPlaylists':'#navVideos').classList.add('active');
+if(adminPage)document.querySelector('#headerAdmin')?.classList.add('active');
+if(statisticsPage)document.querySelector('#headerStatistics')?.classList.add('active');
+if(supervisionPage)document.querySelector('#headerSupervision')?.classList.add('active');
+if(settingsPage)document.querySelector('#headerSettings')?.classList.add('active');
 if(settingsPage)document.title='الإعدادات | المُنْتَقَى';
 if(accountPage)document.title='إعدادات الحساب | المُنْتَقَى';
 if(statisticsPage)document.title='إحصائياتك | المُنْتَقَى';
@@ -3667,6 +3752,7 @@ if(watchPage)document.title='مشاهدة الفيديو | المُنْتَقَ�
 if(playlistLibraryPage)document.title='مكتبة قوائم التشغيل | المُنْتَقَى';
 if(videoLibraryPage)document.title='مكتبة الفيديوهات | المُنْتَقَى';
 if(supervisionPage)document.title='الإشراف على الأبناء | المُنْتَقَى';
+if(adminPage)document.title='لوحة الإدارة | المُنْتَقَى';
 if(loginPage)document.title='تسجيل الدخول | المُنْتَقَى';
 if(registerPage)document.title='إنشاء حساب | المُنْتَقَى';
 function openWatchPageVideo(){
@@ -4378,7 +4464,8 @@ function sxBind(){
 sxReadUrl();
 if(sxEl('#sxShell'))sxBind();
 sxRenderChrome();
-async function loadFeed(){try{const data=await api('/api/feed');categories=data.categories;videos=data.videos;const categoryId=new URLSearchParams(location.search).get('category');if(categoryId&&selected==='الكل'){const category=categories.find(c=>String(c.id)===categoryId);if(category)selected=category.name}render();const status=document.querySelector('#status');if(status.textContent==='تعذر تحميل الفيديوهات الآن.'){status.textContent='';status.classList.remove('show')}return true}catch(e){document.querySelector('#status').classList.add('show');document.querySelector('#status').textContent='تعذر تحميل الفيديوهات الآن.';return false}};
+let lastFeedSyncAt=0,lastFeedServerTime=0;
+async function loadFeed(){try{const data=await api('/api/feed');categories=data.categories;videos=data.videos;if(data.last_sync_at){lastFeedSyncAt=Number(data.last_sync_at)||0;updateLastUpdate(lastFeedSyncAt)}if(data.server_time)lastFeedServerTime=Number(data.server_time)||0;const categoryId=new URLSearchParams(location.search).get('category');if(categoryId&&selected==='الكل'){const category=categories.find(c=>String(c.id)===categoryId);if(category)selected=category.name}render();const status=document.querySelector('#status');if(status.textContent==='تعذر تحميل الفيديوهات الآن.'){status.textContent='';status.classList.remove('show')}return true}catch(e){document.querySelector('#status').classList.add('show');document.querySelector('#status').textContent='تعذر تحميل الفيديوهات الآن.';return false}};
 function setCollectionStatus(message,error=false){for(const id of ['collectionStatus','collectionSettingsStatus']){const status=document.querySelector('#'+id);if(!status)continue;status.textContent=message;status.classList.toggle('show',Boolean(message));status.style.background=error?'#f8e9e6':''}}
 function renderCollectionSettings(){
  const categorySelect=document.querySelector('#collectionPlaylistCategory');categorySelect.innerHTML='<option value="">اختر التصنيف</option>'+collectionCategories.map(category=>`<option value="${category.id}">${esc(category.name)}</option>`).join('');
@@ -4509,7 +4596,7 @@ function applyLandingMode(){
  if(authActive)closeDrawer();
  landingView.hidden=!active;
  if(active||authActive)document.querySelector('#libraryView').hidden=true;
- else if(!statisticsPage&&!watchPage&&!playlistLibraryPage&&!supervisionPage&&!settingsPage&&!accountPage)document.querySelector('#libraryView').hidden=false;
+ else if(!statisticsPage&&!watchPage&&!playlistLibraryPage&&!supervisionPage&&!adminPage&&!settingsPage&&!accountPage)document.querySelector('#libraryView').hidden=false;
  const guestActions=document.querySelector('.landing-header-actions');if(guestActions)guestActions.hidden=Boolean(currentUser);
 }
 async function api(path,data){const response=await fetch(path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,credentials:'same-origin'});const result=await response.json();if(!response.ok)throw new Error(result.error||'حصل خطأ، حاول مرة أخرى');return result}
@@ -4543,10 +4630,12 @@ function syncUser(){
  const headerActions=document.querySelector('#headerActions'),mainNav=document.querySelector('#mainNav');
  if(headerActions)headerActions.hidden=!logged;
  if(mainNav)mainNav.hidden=!logged||parentOnly;
- const headerSettings=document.querySelector('#headerSettings'),headerStatistics=document.querySelector('#headerStatistics'),headerSupervision=document.querySelector('#headerSupervision'),headerLogout=document.querySelector('#headerLogout'),accountButton=document.querySelector('#accountButton'),accountInitial=document.querySelector('#accountInitial');
+ const headerSettings=document.querySelector('#headerSettings'),headerStatistics=document.querySelector('#headerStatistics'),headerSupervision=document.querySelector('#headerSupervision'),headerAdmin=document.querySelector('#headerAdmin'),headerLogout=document.querySelector('#headerLogout'),accountButton=document.querySelector('#accountButton'),accountInitial=document.querySelector('#accountInitial');
+ const isAdmin=Boolean(currentUser?.is_admin);
  if(headerSettings)headerSettings.hidden=!logged||childView||parentOnly;
  if(headerStatistics)headerStatistics.hidden=!logged||childView||parentOnly;
  if(headerSupervision)headerSupervision.hidden=!logged||!(parent||supervising);
+ if(headerAdmin)headerAdmin.hidden=!logged||!isAdmin;
  if(headerLogout)headerLogout.hidden=!logged||!childView;
  if(accountButton){accountButton.hidden=!logged;if(childView){accountButton.removeAttribute('href');accountButton.setAttribute('aria-disabled','true')}else{accountButton.setAttribute('href','/account');accountButton.removeAttribute('aria-disabled')}}
  if(accountInitial)accountInitial.textContent=logged?userInitial(currentUser.name):'م';
@@ -4560,6 +4649,7 @@ function syncUser(){
  document.querySelector('#drawerPlaylistNav').hidden=!logged||parentOnly;
  document.querySelector('#drawerStatisticsNav').hidden=!logged||childView||parentOnly;
  document.querySelector('#drawerSupervisionNav').hidden=!logged||!(parent||supervising);
+ const drawerAdminNav=document.querySelector('#drawerAdminNav');if(drawerAdminNav)drawerAdminNav.hidden=!logged||!isAdmin;
  const children=currentUser?.children||[];
  document.querySelector('#drawerChildrenSection').hidden=!logged||childView||!children.length||!(parent||supervising);
  renderDrawerChildren();
@@ -4590,6 +4680,11 @@ async function loadCurrentPage(){
   document.body.classList.remove('auth-pending');
   return;
  }
+ if(adminPage){
+  if(!currentUser){location.replace('/login');return}
+  if(!currentUser.is_admin){location.replace('/');return}
+  await loadAdminOverview();return;
+ }
  if(supervisionPage){
   if(!currentUser){openAuth('login');renderSupervision();return}
   if(!isParentAccount()&&!isSupervising()){location.replace('/');return}
@@ -4610,10 +4705,141 @@ async function loadCurrentPage(){
  if(currentUser&&location.pathname==='/'){location.replace(defaultHomePath());return}
  if(videoLibraryPage&&!currentUser){location.replace('/login');return}
  if(statisticsPage){if(isChildView()){location.replace('/');return}await loadStatistics();return}
- if(playlistLibraryPage){if(currentUser)await loadPlaylistLibrary();else{collectionCategories=[];collectionPlaylists=[];collectionVideos=[];renderCollectionLibrary();setCollectionStatus('سجّل الدخول لاستخدام مكتبة قوائم التشغيل.',true)}return}
+ if(playlistLibraryPage){
+  if(currentUser){
+   await loadPlaylistLibrary();
+   const reloaded=consumeExplicitReload();
+   if(reloaded)runBackgroundRefreshSync({silentFeed:true});
+  }else{collectionCategories=[];collectionPlaylists=[];collectionVideos=[];renderCollectionLibrary();setCollectionStatus('سجّل الدخول لاستخدام مكتبة قوائم التشغيل.',true)}
+  return;
+ }
  if(watchPage){if(collectionPlayerPage){openWatchPageVideo();return}if(!currentUser){openWatchPageVideo();return}const loaded=await loadFeed();if(loaded)openWatchPageVideo();else{document.querySelector('#watchPageNotice').textContent='تعذر تحميل الفيديو من مكتبتك. أعد تحميل التبويب للمحاولة.';document.querySelector('#watchPageNotice').hidden=false}return}
- activeLibraryType='video';if(currentUser){setSyncStatus('syncing');await loadFeed();autoSyncVideos()}else{videos=[];categories=[];render()}
+ activeLibraryType='video';
+ if(currentUser){
+  const reloaded=consumeExplicitReload();
+  const loaded=await loadFeed();
+  const backgroundArrived=loaded?measureBackgroundArrivals(currentUser.id):0;
+  if(reloaded){
+   runBackgroundRefreshSync({priorAdded:backgroundArrived});
+  }else if(loaded){
+   showLibraryArrivalToast(backgroundArrived);
+  }
+ }else{videos=[];categories=[];render()}
 }
+let adminData=null,adminFilter='all';
+function setAdminStatus(msg,isErr=false){
+ const el=document.querySelector('#adminStatus');if(!el)return;
+ el.textContent=msg||'';el.classList.toggle('show',Boolean(msg));
+ el.style.color=isErr?'var(--app-danger)':'';el.style.borderColor=isErr?'color-mix(in srgb,var(--app-danger) 35%,transparent)':'';el.style.background=isErr?'var(--app-danger-soft)':'';
+}
+function adminFormatDate(ts){if(!ts)return '—';return new Date(Number(ts)*1000).toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'})}
+function adminFormatDuration(sec){
+ const mins=Math.floor((Number(sec)||0)/60);
+ if(mins<1)return '0 د';
+ if(mins<60)return arabicNumber(mins)+' د';
+ const h=Math.floor(mins/60),m=mins%60;
+ return m?`${arabicNumber(h)} س ${arabicNumber(m)} د`:`${arabicNumber(h)} س`;
+}
+function adminRoleLabel(u){
+ if(u.is_self)return {text:'مسؤول',cls:'is-admin'};
+ if(u.account_type==='parent')return {text:u.parent_mode==='supervisor'?'ولي أمر (إشراف)':'ولي أمر',cls:''};
+ if(u.account_type==='child')return {text:'حساب طفل',cls:''};
+ return {text:'مستخدم',cls:''};
+}
+function renderAdminDashboard(){
+ if(!adminData)return;
+ const s=adminData.summary||{};
+ document.querySelector('#adminKpis').innerHTML=`
+  <article class="admin-kpi"><span>إجمالي المستخدمين</span><strong>${arabicNumber(s.total_users||0)}</strong><small>${arabicNumber(s.parent_accounts||0)} ولي أمر · ${arabicNumber(s.child_accounts||0)} طفل · ${arabicNumber(s.disabled_accounts||0)} معطّل</small></article>
+  <article class="admin-kpi"><span>نشطون آخر ٧ أيام</span><strong>${arabicNumber(s.active_7d||0)}</strong><small>${arabicNumber(s.active_30d||0)} خلال آخر ٣٠ يومًا</small></article>
+  <article class="admin-kpi"><span>القنوات والقوائم</span><strong>${arabicNumber((s.total_channels||0)+(s.total_playlists||0))}</strong><small>${arabicNumber(s.total_channels||0)} قناة · ${arabicNumber(s.total_playlists||0)} قائمة</small></article>
+  <article class="admin-kpi"><span>إجمالي الفيديوهات</span><strong>${arabicNumber(s.total_videos||0)}</strong><small>محفوظة في مكتبات المستخدمين</small></article>`;
+ const query=normalizeSettingsSearch(document.querySelector('#adminSearch')?.value||'');
+ const allUsers=adminData.users||[];
+ const shown=allUsers.filter(u=>{
+  if(adminFilter==='disabled'&&!u.disabled)return false;
+  if(adminFilter==='user'&&u.account_type!=='user')return false;
+  if(adminFilter==='parent'&&u.account_type!=='parent')return false;
+  if(adminFilter==='child'&&u.account_type!=='child')return false;
+  if(!query)return true;
+  const hay=normalizeSettingsSearch(`${u.name||''} ${u.username||''} ${u.email||''}`);
+  return hay.includes(query);
+ });
+ document.querySelector('#adminCount').textContent=`عرض ${arabicNumber(shown.length)} من أصل ${arabicNumber(allUsers.length)} مستخدم`;
+ const list=document.querySelector('#adminUsersList');
+ if(!shown.length){list.innerHTML='<div class="empty" style="display:block">لا يوجد مستخدمون مطابقون للبحث أو الفلتر الحالي.</div>';return}
+ list.innerHTML=shown.map(u=>{
+  const role=adminRoleLabel(u);
+  const identParts=[];
+  if(u.username)identParts.push('@'+esc(u.username));
+  if(u.email)identParts.push(esc(u.email));
+  const totalPl=Number(u.playlists_count||0)+Number(u.collection_playlists_count||0);
+  const actions=u.is_self?'<span class="admin-badge is-admin">حسابك الحالي</span>':`
+   <button type="button" class="admin-btn-toggle ${u.disabled?'is-enable':''}" data-admin-toggle="${u.id}" data-next-disabled="${u.disabled?'0':'1'}">${u.disabled?'تفعيل الحساب':'تعطيل'}</button>
+   <button type="button" class="admin-btn-delete" data-admin-delete="${u.id}">حذف</button>`;
+  return `<article class="admin-user-card ${u.disabled?'is-disabled':''}" data-admin-uid="${u.id}">
+   <div class="admin-user-main">
+    <div class="admin-user-avatar">${esc(userInitial(u.name))}</div>
+    <div class="admin-user-info">
+     <div class="admin-user-head">
+      <strong>${esc(u.name)}</strong>
+      <span class="admin-badge ${role.cls}">${role.text}</span>
+      ${u.disabled?'<span class="admin-badge is-disabled">معطّل</span>':''}
+     </div>
+     <div class="admin-user-ident">${identParts.join(' · ')||'—'}</div>
+     <div class="admin-user-metrics">
+      <span>التسجيل: <b>${adminFormatDate(u.created_at)}</b></span>
+      <span>آخر نشاط: <b>${u.last_activity_at?adminFormatDate(u.last_activity_at):'—'}</b></span>
+      <span>القنوات: <b>${arabicNumber(u.channels_count||0)}</b></span>
+      <span>القوائم: <b>${arabicNumber(totalPl)}</b></span>
+      <span>الفيديوهات: <b>${arabicNumber(u.videos_count||0)}</b></span>
+      <span>المشاهدة: <b>${adminFormatDuration(u.watch_seconds)}</b></span>
+     </div>
+    </div>
+   </div>
+   <div class="admin-user-actions">${actions}</div>
+  </article>`;
+ }).join('');
+ list.querySelectorAll('[data-admin-toggle]').forEach(btn=>btn.onclick=async()=>{
+  const uid=Number(btn.dataset.adminToggle),nextDisabled=btn.dataset.nextDisabled==='1';
+  const target=allUsers.find(u=>u.id===uid);
+  const label=target?`${target.name}${target.username?' (@'+target.username+')':''}`:'هذا الحساب';
+  if(!window.confirm(nextDisabled?`هل تريد تعطيل حساب «${label}»؟ سيتم تسجيل خروجه فورًا ومنعه من الدخول.`:`هل تريد إعادة تفعيل حساب «${label}»؟`))return;
+  btn.disabled=true;
+  try{
+   await meFetch('/api/admin/users/toggle-disable',{user_id:uid,disabled:nextDisabled});
+   showAppNotice(nextDisabled?`تم تعطيل حساب «${target?.name||''}»`:`تم تفعيل حساب «${target?.name||''}»`);
+   await loadAdminOverview();
+  }catch(err){setAdminStatus(err.message,true);btn.disabled=false}
+ });
+ list.querySelectorAll('[data-admin-delete]').forEach(btn=>btn.onclick=async()=>{
+  const uid=Number(btn.dataset.adminDelete);
+  const target=allUsers.find(u=>u.id===uid);
+  const label=target?`${target.name}${target.username?' (@'+target.username+')':''}`:'هذا الحساب';
+  const childWarn=target?.account_type==='parent'?' (سيُحذف أيضًا أي حسابات أبناء مرتبطة به)':'';
+  if(!window.confirm(`هل أنت متأكد من حذف حساب «${label}» وجميع بياناته نهائيًا؟${childWarn}\n\nلا يمكن التراجع عن هذا الإجراء.`))return;
+  btn.disabled=true;
+  try{
+   await meFetch('/api/admin/users/delete',{user_id:uid});
+   showAppNotice(`تم حذف حساب «${target?.name||''}» نهائيًا`);
+   await loadAdminOverview();
+  }catch(err){setAdminStatus(err.message,true);btn.disabled=false}
+ });
+}
+async function loadAdminOverview(){
+ setAdminStatus('');
+ try{
+  adminData=await meFetch('/api/admin/overview');
+  renderAdminDashboard();
+ }catch(err){setAdminStatus(err.message||'تعذر تحميل بيانات لوحة الإدارة.',true)}
+}
+document.querySelector('#adminRefresh')?.addEventListener('click',loadAdminOverview);
+document.querySelector('#adminSearch')?.addEventListener('input',renderAdminDashboard);
+document.querySelectorAll('[data-admin-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+ adminFilter=btn.dataset.adminFilter||'all';
+ document.querySelectorAll('[data-admin-filter]').forEach(b=>b.classList.toggle('active',b===btn));
+ renderAdminDashboard();
+}));
 async function loadUser(){try{const result=await api('/api/me');currentUser=result.user}catch{currentUser=null}if(currentUser&&location.pathname==='/'){location.replace(currentUser.parent_only?'/supervision':defaultHomePath());return}syncUser();document.body.classList.remove('auth-pending');await loadCurrentPage();startLiveUpdates()}
 async function refreshUser(){const result=await api('/api/me');currentUser=result.user;syncUser();return currentUser}
 const EYE_OPEN='<svg data-eye-on viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.2 12S5.8 5.3 12 5.3 21.8 12 21.8 12 18.2 18.7 12 18.7 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
@@ -5181,8 +5407,8 @@ function setSyncStatus(state,timestamp){
  const el=document.querySelector('#lastUpdate');if(!el)return;
  el.classList.toggle('syncing',state==='syncing');
  el.classList.toggle('error',state==='error');
- if(state==='syncing'){el.textContent='جارٍ التحديث التلقائي…';return}
- if(state==='error'){el.textContent='تعذر التحديث التلقائي';return}
+ if(state==='syncing'){el.textContent='جارٍ التحقق من الجديد…';return}
+ if(state==='error'){el.textContent='تعذر التحديث الآن';return}
  if(timestamp)el.textContent=formatSyncTime(timestamp);
 }
 function updateLastUpdate(timestamp){if(timestamp)lastSyncAt=Number(timestamp)||lastSyncAt;const el=document.querySelector('#lastUpdate');if(el&&timestamp){el.classList.remove('syncing','error');el.textContent=formatSyncTime(timestamp)}}
@@ -5191,34 +5417,67 @@ function resetLiveState(){
  liveVersion='';liveVideos=0;livePlaylistVideos=0;liveSyncedAt=0;liveCheckedAt=0;liveRefreshPending=false;liveBusy=false;
  const el=document.querySelector('#lastUpdate');if(el){el.textContent='';el.classList.remove('syncing','error')}
 }
-async function autoSyncVideos(){
- const uid=currentUser?.id||0;
- if(!uid||(autoSyncStarted&&autoSyncUserId===uid))return;
- autoSyncStarted=true;autoSyncUserId=uid;syncInFlight=true;
- setSyncStatus('syncing');
+let _explicitReloadChecked=false,_explicitReloadValue=false;
+function consumeExplicitReload(){
+ if(_explicitReloadChecked)return _explicitReloadValue;
+ _explicitReloadChecked=true;
+ let flagged=false;
+ try{flagged=sessionStorage.getItem('almontaqa-refresh-sync')==='1';sessionStorage.removeItem('almontaqa-refresh-sync')}catch{}
+ if(flagged){_explicitReloadValue=true;return true}
  try{
-  const result=await meFetch('/api/me/sync',{});
+  const nav=performance.getEntriesByType('navigation')[0];
+  _explicitReloadValue=Boolean(nav&&nav.type==='reload');
+ }catch{_explicitReloadValue=false}
+ return _explicitReloadValue;
+}
+function feedSeenKey(uid){return `almontaqa-seen-feed-at:${uid}`}
+function measureBackgroundArrivals(uid){
+ if(!uid)return 0;
+ let prevSeen=0;
+ try{prevSeen=Number(localStorage.getItem(feedSeenKey(uid))||0)||0}catch{}
+ const maxCreated=videos.reduce((acc,v)=>Math.max(acc,Number(v.created_at||0)),0);
+ const nowSec=Math.max(lastFeedServerTime||0,Math.floor(Date.now()/1000),maxCreated);
+ const arrived=prevSeen>0?videos.filter(v=>Number(v.created_at||0)>prevSeen).length:0;
+ try{localStorage.setItem(feedSeenKey(uid),String(nowSec))}catch{}
+ return arrived;
+}
+function showLibraryArrivalToast(addedCount){
+ if(addedCount>0){liveToast(liveAddedMessage(addedCount));return}
+ liveToast('مكتبتك محدّثة بالفعل');
+}
+async function runBackgroundRefreshSync(options={}){
+ const {priorAdded=0,silentFeed=false}=options;
+ const uid=currentUser?.id||0;
+ if(!uid||syncInFlight)return;
+ syncInFlight=true;
+ if(!silentFeed)setSyncStatus('syncing');
+ try{
+  const result=await meFetch('/api/me/sync',{force:true});
   if(currentUser?.id!==uid)return;
-  if(result.last_sync_at)updateLastUpdate(result.last_sync_at);else setSyncStatus('idle',Math.floor(Date.now()/1000));
-  liveSyncedAt=Date.now();
-  if(!result.skipped&&result.count>0){
+  if(result.last_sync_at)updateLastUpdate(result.last_sync_at);else if(!silentFeed)setSyncStatus('idle',Math.floor(Date.now()/1000));
+  const addedNow=result.skipped?0:Number(result.count||0);
+  const totalAdded=priorAdded+addedNow;
+  if(addedNow>0&&!silentFeed){
    await loadFeed();
+   measureBackgroundArrivals(uid);
    liveVersion='';
-   liveToast(liveAddedMessage(result.count));
-  }else if(!result.skipped){
-   liveVersion='';
-   liveToast('تم التحديث التلقائي — لا توجد فيديوهات جديدة');
+  }else if(addedNow>0&&silentFeed){
+   try{localStorage.setItem(feedSeenKey(uid),String(Math.max(Number(result.last_sync_at||0),Math.floor(Date.now()/1000))))}catch{}
+  }
+  if(totalAdded>0){
+   liveToast(liveAddedMessage(totalAdded));
+  }else if(Array.isArray(result.errors)&&result.errors.length>0&&!result.skipped){
+   liveToast('تعذر التحقق من بعض المصادر حاليًا');
   }else{
    liveToast('مكتبتك محدّثة بالفعل');
   }
  }catch(error){
   if(currentUser?.id!==uid)return;
-  autoSyncStarted=false;
-  if(lastSyncAt)updateLastUpdate(lastSyncAt);else setSyncStatus('error');
+  if(lastSyncAt)updateLastUpdate(lastSyncAt);else if(!silentFeed)setSyncStatus('error');
  }finally{if(currentUser?.id===uid)syncInFlight=false}
 }
-/* Live library updates: keeps an open tab in sync with the background fetch. */
-const LIVE_POLL_MS=45000,LIVE_SYNC_MS=300000,LIVE_MIN_GAP=8000;
+/* Live library updates: lightweight DB-only polling picks up 30-min background cron arrivals. */
+const LIVE_POLL_MS=60000,LIVE_MIN_GAP=15000;
 let liveTimer=0,liveVersion='',liveVideos=0,livePlaylistVideos=0,liveSyncedAt=0,liveCheckedAt=0,liveBusy=false,liveRefreshPending=false,liveToastTimer=0;
 function liveSurface(){
  if(statisticsPage)return 'statistics';
@@ -5238,12 +5497,13 @@ function liveToast(message){
  liveToastTimer=window.setTimeout(()=>{
   el.classList.remove('show');el.classList.add('hide');
   window.setTimeout(()=>{if(el.classList.contains('hide'))el.remove()},220);
- },3500);
+ },3800);
 }
 function liveAddedMessage(count){
  if(count===1)return 'تمت إضافة فيديو جديد إلى مكتبتك';
- if(count===2)return 'تمت إضافة فيديوين جديدين إلى مكتبتك';
- return `تمت إضافة ${arabicNumber(count)} فيديوهات جديدة إلى مكتبتك`;
+ if(count===2)return 'تمت إضافة فيديوهين جديدين إلى مكتبتك';
+ if(count>=3&&count<=10)return `تمت إضافة ${arabicNumber(count)} فيديوهات جديدة إلى مكتبتك`;
+ return `تمت إضافة ${arabicNumber(count)} فيديو جديدًا إلى مكتبتك`;
 }
 async function liveRefresh(){
  if(videoPlayer&&videoPlayer.open){liveRefreshPending=true;return}
@@ -5252,7 +5512,7 @@ async function liveRefresh(){
  try{
   if(surface==='statistics')await loadStatistics();
   else if(surface==='playlists')await loadPlaylistLibrary();
-  else await loadFeed();
+  else{await loadFeed();if(currentUser?.id)measureBackgroundArrivals(currentUser.id)}
  }catch(error){/* the next tick retries */}
 }
 async function liveTick(immediate){
@@ -5264,14 +5524,6 @@ async function liveTick(immediate){
  if(liveCheckedAt&&now-liveCheckedAt<LIVE_MIN_GAP)return;
  liveBusy=true;liveCheckedAt=now;
  try{
-  if(now-liveSyncedAt>LIVE_SYNC_MS){
-   liveSyncedAt=now;
-   setSyncStatus('syncing');
-   try{
-    const sync=await meFetch('/api/me/sync',{});
-    if(sync.last_sync_at)updateLastUpdate(sync.last_sync_at);else setSyncStatus('idle',Math.floor(Date.now()/1000));
-   }catch(error){if(lastSyncAt)updateLastUpdate(lastSyncAt);else setSyncStatus('error')}
-  }
   const info=await meFetch('/api/me/updates');
   if(info.last_sync_at)updateLastUpdate(info.last_sync_at);
   const version=String(info.version||'');
@@ -5292,13 +5544,10 @@ async function liveTick(immediate){
 }
 function startLiveUpdates(){
  if(liveTimer||!currentUser||!liveSurface())return;
- liveSyncedAt=autoSyncStarted?Date.now():0;
  liveTick(true);
  liveTimer=window.setInterval(()=>liveTick(false),LIVE_POLL_MS);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)}});
- window.addEventListener('focus',()=>{if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)});
- window.addEventListener('pageshow',event=>{if(event.persisted){autoSyncStarted=false;liveCheckedAt=0;autoSyncVideos()}});
- window.addEventListener('online',()=>{if(!autoSyncStarted)autoSyncVideos();liveCheckedAt=0;liveTick(true)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveCheckedAt=0;liveTick(true)}});
+ window.addEventListener('online',()=>{liveCheckedAt=0;liveTick(true)});
  if(videoPlayer)videoPlayer.addEventListener('close',()=>{if(liveRefreshPending){liveRefreshPending=false;liveRefresh();liveTick(true)}});
 }
 document.querySelector('#removeWatched').addEventListener('click',async e=>{const videoIds=videos.filter(v=>v.watched).map(v=>v.video_id);const count=videoIds.length;if(!count)return;if(!window.confirm(`إزالة ${count} فيديو مشاهدة من الفيديوهات المحمّلة حاليًا من المكتبة؟`))return;const button=e.currentTarget;button.disabled=true;try{const result=await api('/api/me/videos/remove-watched',{video_ids:videoIds});await loadFeed();const status=document.querySelector('#status');status.textContent=`تمت إزالة ${result.count} فيديو مشاهدة.`;status.classList.add('show')}catch(err){const status=document.querySelector('#status');status.textContent=err.message;status.classList.add('show')}finally{button.disabled=false}});

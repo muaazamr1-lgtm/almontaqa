@@ -13,7 +13,137 @@ import stats as stats_engine
 DB_PATH = os.environ.get('DB_PATH', '/data/almontaqa.sqlite3')
 APP_SECRET = os.environ.get('APP_SECRET', '')
 ADMIN_TOKEN = os.environ.get('ADMIN_TOKEN', '')
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get('ADMIN_EMAILS', 'muaazamr1@gmail.com').split(',') if e.strip()}
+CRON_SECRET = os.environ.get('CRON_SECRET', '')
 SYNC_MIN_INTERVAL = 600  # seconds; silent background sync is throttled per user (10 min)
+MANUAL_SYNC_COOLDOWN = 15  # seconds; anti-spam cooldown for explicit refresh sync
+def delete_user_account_rows(con,owner_id,account_type):
+    ids=[owner_id]
+    if account_type=='parent':
+        ids+=[row['id'] for row in con.execute("SELECT id FROM users WHERE parent_user_id=? AND account_type='child'",(owner_id,)).fetchall()]
+    data_tables=('user_playlist_seen','user_videos','user_channels','user_playlists','user_collection_videos','user_collection_playlists','user_categories','user_collection_categories','watch_sessions','watch_time_daily','user_watch_history','user_completed_videos','user_collection_history','user_collection_completed','user_video_sources','user_video_decisions','user_category_orders','user_collection_category_orders','user_sync_state','sessions','feedback')
+    for uid in ids:
+        for table in data_tables:
+            con.execute('DELETE FROM '+table+' WHERE user_id=?',(uid,))
+        con.execute('DELETE FROM child_link_codes WHERE parent_user_id=?',(uid,))
+        con.execute('UPDATE sessions SET active_child_id=NULL WHERE active_child_id=?',(uid,))
+    placeholders=','.join('?' for _ in ids)
+    con.execute('DELETE FROM users WHERE id IN ('+placeholders+')',ids)
+    return len(ids)
+
+_user_sync_locks={}
+_user_sync_locks_guard=threading.Lock()
+def _get_user_sync_lock(user_id):
+    with _user_sync_locks_guard:
+        lock=_user_sync_locks.get(user_id)
+        if lock is None:
+            lock=threading.Lock()
+            _user_sync_locks[user_id]=lock
+        return lock
+
+def sync_user_library(user_id,force=False):
+    lock=_get_user_sync_lock(user_id)
+    if not lock.acquire(blocking=False):
+        con=db()
+        try:
+            row=con.execute('SELECT last_sync_at FROM user_sync_state WHERE user_id=?',(user_id,)).fetchone()
+            last_sync_at=int(row['last_sync_at']) if row else 0
+        finally:con.close()
+        return {'added':[],'count':0,'errors':[],'skipped':True,'in_progress':True,'last_sync_at':last_sync_at,'next_sync_at':last_sync_at+MANUAL_SYNC_COOLDOWN}
+    try:
+        return _sync_user_library_locked(user_id,force=force)
+    finally:
+        lock.release()
+
+def _sync_user_library_locked(user_id,force=False):
+    now=int(time.time())
+    min_gap=MANUAL_SYNC_COOLDOWN if force else SYNC_MIN_INTERVAL
+    con=db()
+    try:
+        con.execute('BEGIN IMMEDIATE')
+        row=con.execute('SELECT last_sync_at FROM user_sync_state WHERE user_id=?',(user_id,)).fetchone()
+        last_sync_at=int(row['last_sync_at']) if row else 0
+        if last_sync_at and now-last_sync_at<min_gap:
+            con.rollback()
+            return {'added':[],'count':0,'errors':[],'skipped':True,'last_sync_at':last_sync_at,'next_sync_at':last_sync_at+min_gap}
+        con.execute('INSERT INTO user_sync_state(user_id,last_sync_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_sync_at=excluded.last_sync_at',(user_id,now))
+        con.commit()
+    finally:con.close()
+    con=db();channels=con.execute('SELECT ch.*,cat.name AS category FROM user_channels ch JOIN user_categories cat ON cat.id=ch.category_id WHERE ch.user_id=?',(user_id,)).fetchall();playlists=con.execute('SELECT pl.*,cat.name AS category FROM user_playlists pl JOIN user_categories cat ON cat.id=pl.category_id WHERE pl.user_id=?',(user_id,)).fetchall();con.close()
+    added=[];errors=[]
+    for ch in channels:
+        try:
+            cursor=ch['last_video_id']
+            if not cursor:
+                local=db();known=local.execute('SELECT v.video_id FROM user_video_sources s JOIN user_videos v ON v.user_id=s.user_id AND v.video_id=s.video_id WHERE s.user_id=? AND s.source_type=\'channel\' AND s.source_id=? ORDER BY v.published_at DESC LIMIT 1',(user_id,str(ch['id']))).fetchone();local.close()
+                cursor=known['video_id'] if known else ''
+            checkpoint=ch['last_video_published_at'] or datetime.fromtimestamp(ch['created_at'],tz=datetime.now().astimezone().tzinfo).isoformat()
+            since_timestamp=timestamp_epoch(checkpoint) or ch['created_at']
+            _,feed_items,next_cursor=youtube_feed(ch['youtube_channel_id'],since_timestamp,cursor)
+            latest_published=checkpoint
+            short_ids=youtube_channel_short_ids(ch['youtube_channel_id'],(video['video_id'] for video in feed_items)) if ch['ignore_shorts'] and feed_items else set()
+            for video in feed_items:
+                published_timestamp=timestamp_epoch(video['published_at'])
+                if published_timestamp is None:continue
+                if published_timestamp<=ch['created_at']:continue
+                latest_published=later_timestamp(latest_published,video['published_at'])
+                if video['video_id'] in short_ids:continue
+                local=db();excluded=local.execute('SELECT 1 FROM user_video_decisions WHERE user_id=? AND video_id=?',(user_id,video['video_id'])).fetchone()
+                if excluded:local.close();continue
+                exists=local.execute('SELECT duration_seconds FROM user_videos WHERE user_id=? AND video_id=?',(user_id,video['video_id'])).fetchone()
+                if exists:
+                    synced_duration=normalize_duration(video.get('duration_seconds'))
+                    if synced_duration and not exists['duration_seconds']:
+                        local.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user_id,video['video_id']));local.commit()
+                    local.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user_id,video['video_id'],'channel',str(ch['id']),int(time.time())));local.commit();local.close();continue
+                local.close()
+                duration=ensure_video_duration(video)
+                local=db();local.execute('INSERT OR IGNORE INTO user_videos(user_id,video_id,title,description,channel_id,channel_title,category_id,published_at,thumbnail_url,video_url,created_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(user_id,video['video_id'],video['title'],video['description'],ch['youtube_channel_id'],video['channel_title'],ch['category_id'],video['published_at'],video['thumbnail_url'],video['video_url'],int(time.time()),duration));local.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user_id,video['video_id'],'channel',str(ch['id']),int(time.time())));local.commit();local.close();added.append({'title':video['title'],'category':ch['category']})
+            if (next_cursor and next_cursor!=cursor) or latest_published!=checkpoint:
+                local=db();local.execute('UPDATE user_channels SET last_video_id=?,last_video_published_at=? WHERE id=? AND user_id=?',(next_cursor or cursor,latest_published,ch['id'],user_id));local.commit();local.close()
+        except Exception as exc:errors.append({'channel':ch['title'],'error':sync_source_error(exc)})
+    for playlist in playlists:
+        try:
+            con=db()
+            seen_video_ids={r['video_id'] for r in con.execute('SELECT video_id FROM user_playlist_seen WHERE user_id=? AND playlist_id=?',(user_id,playlist['id']))}
+            existing_video_ids={r['video_id'] for r in con.execute('SELECT video_id FROM user_videos WHERE user_id=?',(user_id,))}
+            known_video_ids=seen_video_ids | existing_video_ids
+            con.close()
+            _,feed_items,total_count=youtube_playlist_feed(playlist['youtube_playlist_id'],1,True,known_video_ids=known_video_ids)
+            checkpoint=playlist['last_video_published_at'] or datetime.fromtimestamp(playlist['created_at'],tz=datetime.now().astimezone().tzinfo).isoformat()
+            latest_published=checkpoint
+            for video in feed_items:
+                observed_at=int(time.time())
+                latest_published=later_timestamp(latest_published,video['published_at'])
+                con=db();excluded=con.execute('SELECT 1 FROM user_video_decisions WHERE user_id=? AND video_id=?',(user_id,video['video_id'])).fetchone()
+                if excluded:
+                    con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user_id,playlist['id'],video['video_id'],observed_at));con.commit();con.close();continue
+                con.close()
+                if video['video_id'] in seen_video_ids and video['video_id'] not in existing_video_ids:continue
+                con=db();seen=con.execute('SELECT 1 FROM user_playlist_seen WHERE user_id=? AND playlist_id=? AND video_id=?',(user_id,playlist['id'],video['video_id'])).fetchone();exists=con.execute('SELECT duration_seconds FROM user_videos WHERE user_id=? AND video_id=?',(user_id,video['video_id'])).fetchone()
+                if seen:
+                    synced_duration=normalize_duration(video.get('duration_seconds'))
+                    if exists and synced_duration and not exists['duration_seconds']:
+                        con.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user_id,video['video_id']))
+                    if exists:con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user_id,video['video_id'],'playlist',str(playlist['id']),int(time.time())));con.commit()
+                    con.close();continue
+                if exists:
+                    synced_duration=normalize_duration(video.get('duration_seconds'))
+                    if synced_duration and not exists['duration_seconds']:
+                        con.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user_id,video['video_id']))
+                    con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user_id,playlist['id'],video['video_id'],observed_at));con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user_id,video['video_id'],'playlist',str(playlist['id']),observed_at));con.commit();con.close();continue
+                con.close()
+                duration=ensure_video_duration(video)
+                con=db();con.execute('INSERT OR IGNORE INTO user_videos(user_id,video_id,title,description,channel_id,channel_title,category_id,published_at,thumbnail_url,video_url,created_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(user_id,video['video_id'],video['title'],video['description'],video['channel_id'] or playlist['youtube_playlist_id'],video['channel_title'] or playlist['title'],playlist['category_id'],video['published_at'],video['thumbnail_url'],video['video_url'],observed_at,duration));con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user_id,playlist['id'],video['video_id'],observed_at));con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user_id,video['video_id'],'playlist',str(playlist['id']),observed_at));con.commit();con.close();added.append({'title':video['title'],'category':playlist['category']})
+            con=db();con.execute('UPDATE user_playlists SET last_item_count=?,last_video_published_at=? WHERE id=? AND user_id=?',(total_count,latest_published,playlist['id'],user_id));con.commit();con.close()
+        except Exception as exc:errors.append({'channel':playlist['title'],'error':sync_source_error(exc)})
+    try:
+        con=db();con.execute('INSERT INTO user_sync_state(user_id,last_sync_at,last_sync_added,last_sync_errors) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET last_sync_added=excluded.last_sync_added,last_sync_errors=excluded.last_sync_errors',(user_id,now,len(added),json.dumps(errors,ensure_ascii=False)));con.commit();con.close()
+    except Exception:pass
+    return {'added':added,'count':len(added),'errors':errors,'skipped':False,'last_sync_at':now,'next_sync_at':now+min_gap}
+
+def is_admin_user(user):
+    return bool(user and not user.get('is_supervising') and str(user.get('email') or '').strip().lower() in ADMIN_EMAILS)
 if len(APP_SECRET) < 32: raise RuntimeError('APP_SECRET must be configured with at least 32 characters')
 
 SCHEMA = '''
@@ -94,6 +224,7 @@ def initialize_database(con):
     if 'account_type' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'user'")
     if 'parent_user_id' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN parent_user_id INTEGER')
     if 'parent_mode' not in user_cols: con.execute("ALTER TABLE users ADD COLUMN parent_mode TEXT NOT NULL DEFAULT 'user'")
+    if 'disabled' not in user_cols: con.execute('ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0')
     session_cols={r['name'] for r in con.execute('PRAGMA table_info(sessions)')}
     if 'active_child_id' not in session_cols: con.execute('ALTER TABLE sessions ADD COLUMN active_child_id INTEGER')
     # Give existing accounts a friendly, unique username so they can sign in by either email or username.
@@ -356,9 +487,10 @@ def youtube_feed(channel_id,since_timestamp,cursor_video_id=''):
     except (urllib.error.URLError,TimeoutError,ET.ParseError,ValueError):
         recent=[]
     if recent and (any(v['video_id']==cursor_video_id for v in recent) or timestamp_epoch(recent[-1]['published_at'])<=since_timestamp):
-        # RSS is limited to recent uploads. Only use it when it covers the checkpoint.
-        videos=[v for v in recent if timestamp_epoch(v['published_at'])>since_timestamp and v['video_id']!=cursor_video_id]
-        return title,videos,(videos[0]['video_id'] if videos else cursor_video_id)
+        # RSS is limited to recent uploads. Allow a 48h overlap window so delayed premieres/RSS entries are never missed (deduplicated downstream).
+        overlap_since=max(0,since_timestamp-172800)
+        videos=[v for v in recent if timestamp_epoch(v['published_at'])>overlap_since and v['video_id']!=cursor_video_id]
+        return title,videos,(recent[0]['video_id'] if recent else cursor_video_id)
     url='https://www.youtube.com/channel/'+urllib.parse.quote(channel_id,safe='')+'/videos'; videos=[]; batch_size=50; start=1; feed_title='قناة YouTube'; next_cursor=cursor_video_id or ''; reached_cursor=False
     while True:
         try:
@@ -557,18 +689,18 @@ class Handler(BaseHTTPRequestHandler):
             con=db()
             try:
                 row=con.execute('''SELECT users.id,users.email,users.name,users.username,COALESCE(users.account_type,'user') AS account_type,
-                    users.parent_user_id,COALESCE(users.parent_mode,'user') AS parent_mode,users.created_at,
+                    users.parent_user_id,COALESCE(users.parent_mode,'user') AS parent_mode,users.created_at,COALESCE(users.disabled,0) AS disabled,
                     COALESCE(users.hide_thumbnails,0) AS hide_thumbnails,COALESCE(users.watch_later_enabled,0) AS watch_later_enabled,
                     COALESCE(users.usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(users.default_home,'playlists') AS default_home,sessions.active_child_id
                     FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>?''',(hashlib.sha256(raw.encode()).hexdigest(),int(time.time()))).fetchone()
-                if not row:return None
+                if not row or row['disabled']:return None
                 owner_id=row['id'];owner_name=row['name']
                 if row['active_child_id']:
                     child=con.execute('''SELECT id,email,name,username,COALESCE(account_type,'user') AS account_type,parent_user_id,
                         COALESCE(parent_mode,'user') AS parent_mode,created_at,COALESCE(hide_thumbnails,0) AS hide_thumbnails,
                         COALESCE(watch_later_enabled,0) AS watch_later_enabled,COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,
                         COALESCE(default_home,'playlists') AS default_home
-                        FROM users WHERE id=? AND account_type='child' AND parent_user_id=?''',(row['active_child_id'],owner_id)).fetchone()
+                        FROM users WHERE id=? AND account_type='child' AND parent_user_id=? AND COALESCE(disabled,0)=0''',(row['active_child_id'],owner_id)).fetchone()
                     if child:
                         res=dict(child);res['is_supervising']=True;res['supervisor_id']=owner_id;res['supervisor_name']=owner_name
                     else:
@@ -606,6 +738,7 @@ class Handler(BaseHTTPRequestHandler):
         payload['account_type']=payload.get('account_type') or 'user'
         payload['parent_mode']=payload.get('parent_mode') or 'user'
         payload['is_supervising']=bool(payload.get('is_supervising'))
+        payload['is_admin']=is_admin_user(user)
         payload['can_manage']=payload['account_type']!='child' or payload['is_supervising']
         payload['is_child_view']=payload['account_type']=='child' and not payload['is_supervising']
         payload['parent_only']=payload['account_type']=='parent' and payload['parent_mode']=='supervisor' and not payload['is_supervising']
@@ -625,6 +758,11 @@ class Handler(BaseHTTPRequestHandler):
     def need_admin(self):
         if not self.admin_ok(): self.send_json(403,{'error':'رمز الإدارة غير صحيح'}); return False
         return True
+    def require_admin_session(self):
+        user=self.session()
+        if not user: self.send_json(401,{'error':'سجّل الدخول أولًا'}); return None
+        if not is_admin_user(user): self.send_json(403,{'error':'هذه الصفحة متاحة لمسؤول الموقع فقط'}); return None
+        return user
     def do_GET(self):
         parsed=urlparse(self.path); path=parsed.path
         if path=='/health':return self.send_json(200,{'ok':True})
@@ -691,7 +829,10 @@ class Handler(BaseHTTPRequestHandler):
                     order_index={category_id:index for index,category_id in enumerate(order_ids)}
                     cats.sort(key=lambda category:(order_index.get(category['id'],len(order_index)),category['id']))
                 except (TypeError,ValueError,json.JSONDecodeError):pass
-            rows=con.execute('SELECT v.video_id,v.title,v.channel_title,v.category_id,c.name AS category,v.published_at,v.thumbnail_url,v.video_url,v.duration_seconds,v.watch_later,CASE WHEN v.watched=1 OR EXISTS(SELECT 1 FROM user_completed_videos h WHERE h.user_id=v.user_id AND h.video_id=v.video_id) THEN 1 ELSE 0 END AS watched,CASE WHEN EXISTS(SELECT 1 FROM user_watch_history h WHERE h.user_id=v.user_id AND h.video_id=v.video_id) THEN 1 ELSE 0 END AS in_history FROM user_videos v JOIN user_categories c ON c.id=v.category_id WHERE v.user_id=? ORDER BY v.published_at DESC LIMIT 100',(user['id'],)).fetchall(); con.close(); return self.send_json(200,{'categories':cats,'videos':[dict(r) for r in rows]})
+            rows=con.execute('SELECT v.video_id,v.title,v.channel_title,v.category_id,c.name AS category,v.published_at,v.created_at,v.thumbnail_url,v.video_url,v.duration_seconds,v.watch_later,CASE WHEN v.watched=1 OR EXISTS(SELECT 1 FROM user_completed_videos h WHERE h.user_id=v.user_id AND h.video_id=v.video_id) THEN 1 ELSE 0 END AS watched,CASE WHEN EXISTS(SELECT 1 FROM user_watch_history h WHERE h.user_id=v.user_id AND h.video_id=v.video_id) THEN 1 ELSE 0 END AS in_history FROM user_videos v JOIN user_categories c ON c.id=v.category_id WHERE v.user_id=? ORDER BY v.published_at DESC LIMIT 100',(user['id'],)).fetchall()
+            sync_row=con.execute('SELECT last_sync_at FROM user_sync_state WHERE user_id=?',(user['id'],)).fetchone()
+            last_sync_at=int(sync_row['last_sync_at']) if sync_row else 0
+            con.close(); return self.send_json(200,{'categories':cats,'videos':[dict(r) for r in rows],'last_sync_at':last_sync_at,'server_time':int(time.time())})
         if path=='/api/me/playlist-library':
             user=self.session()
             if not user:return self.send_json(401,{'error':'سجّل الدخول لعرض مكتبتك'})
@@ -786,7 +927,46 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/admin/feedback':
             if not self.need_admin():return
             con=db(); rows=con.execute('SELECT feedback.message,feedback.created_at,users.name,users.email FROM feedback LEFT JOIN users ON users.id=feedback.user_id ORDER BY feedback.created_at DESC LIMIT 500').fetchall(); con.close(); return self.send_json(200,{'feedback':[dict(r) for r in rows]})
-        if path in ('/','/statistics','/watch','/playlists','/videos','/supervision','/settings','/account','/login','/register'):
+        if path=='/api/admin/overview':
+            admin=self.require_admin_session()
+            if not admin:return
+            now=int(time.time()); week_ago=now-7*86400; month_ago=now-30*86400
+            con=db()
+            try:
+                rows=con.execute('''SELECT u.id,u.name,u.username,u.email,COALESCE(u.account_type,'user') AS account_type,
+                    COALESCE(u.parent_mode,'user') AS parent_mode,u.parent_user_id,COALESCE(u.disabled,0) AS disabled,u.created_at,
+                    (SELECT COUNT(*) FROM user_channels ch WHERE ch.user_id=u.id) AS channels_count,
+                    (SELECT COUNT(*) FROM user_playlists pl WHERE pl.user_id=u.id) AS playlists_count,
+                    (SELECT COUNT(*) FROM user_collection_playlists cp WHERE cp.user_id=u.id) AS collection_playlists_count,
+                    (SELECT COUNT(*) FROM user_videos v WHERE v.user_id=u.id) AS videos_count,
+                    (SELECT COALESCE(SUM(w.seconds),0) FROM watch_time_daily w WHERE w.user_id=u.id) AS watch_seconds,
+                    (SELECT last_sync_at FROM user_sync_state s WHERE s.user_id=u.id) AS last_sync_at,
+                    MAX(COALESCE((SELECT MAX(ws.updated_at) FROM watch_sessions ws WHERE ws.user_id=u.id),0),
+                        COALESCE((SELECT MAX(wh.watched_at) FROM user_watch_history wh WHERE wh.user_id=u.id),0),
+                        COALESCE((SELECT MAX(ch.watched_at) FROM user_collection_history ch WHERE ch.user_id=u.id),0),
+                        COALESCE((SELECT last_sync_at FROM user_sync_state s WHERE s.user_id=u.id),0)) AS last_activity_at
+                    FROM users u ORDER BY u.created_at DESC,u.id DESC''').fetchall()
+                users_list=[]
+                for r in rows:
+                    item=dict(r)
+                    item['email']='' if is_synthetic_email(item.get('email')) else item.get('email')
+                    item['disabled']=bool(item.get('disabled'))
+                    item['is_self']=item['id']==admin['id']
+                    users_list.append(item)
+                summary={
+                    'total_users':len(users_list),
+                    'active_7d':sum(1 for u in users_list if (u.get('last_activity_at') or 0)>=week_ago),
+                    'active_30d':sum(1 for u in users_list if (u.get('last_activity_at') or 0)>=month_ago),
+                    'child_accounts':sum(1 for u in users_list if u.get('account_type')=='child'),
+                    'parent_accounts':sum(1 for u in users_list if u.get('account_type')=='parent'),
+                    'disabled_accounts':sum(1 for u in users_list if u.get('disabled')),
+                    'total_channels':sum(int(u.get('channels_count') or 0) for u in users_list),
+                    'total_playlists':sum(int(u.get('playlists_count') or 0)+int(u.get('collection_playlists_count') or 0) for u in users_list),
+                    'total_videos':sum(int(u.get('videos_count') or 0) for u in users_list),
+                }
+            finally:con.close()
+            return self.send_json(200,{'summary':summary,'users':users_list})
+        if path in ('/','/statistics','/watch','/playlists','/videos','/supervision','/settings','/account','/login','/register','/admin'):
             try:
                 with open('index.html','rb') as f: body=f.read()
                 self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','same-origin'); self.end_headers(); self.wfile.write(body)
@@ -973,15 +1153,17 @@ class Handler(BaseHTTPRequestHandler):
             con=db()
             try:
                 if '@' in identifier:
-                    user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,
+                    user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,COALESCE(disabled,0) AS disabled,
                         COALESCE(hide_thumbnails,0) AS hide_thumbnails,COALESCE(watch_later_enabled,0) AS watch_later_enabled,
                         COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(default_home,'playlists') AS default_home FROM users WHERE email=?''',(identifier.lower(),)).fetchone()
                 else:
-                    user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,
+                    user=con.execute('''SELECT id,email,name,username,account_type,parent_user_id,parent_mode,password_hash,created_at,COALESCE(disabled,0) AS disabled,
                         COALESCE(hide_thumbnails,0) AS hide_thumbnails,COALESCE(watch_later_enabled,0) AS watch_later_enabled,
                         COALESCE(usage_limits_enabled,0) AS usage_limits_enabled,COALESCE(default_home,'playlists') AS default_home FROM users WHERE username=? COLLATE NOCASE''',(identifier,)).fetchone()
                 if not user or not verify_password(password,user['password_hash']):
                     return self.send_json(401,{'error':'بيانات الدخول غير صحيحة'})
+                if user['disabled']:
+                    return self.send_json(403,{'error':'تم تعطيل هذا الحساب. تواصل مع إدارة الموقع.'})
                 raw=secrets.token_urlsafe(32)
                 con.execute('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)',(hashlib.sha256(raw.encode()).hexdigest(),user['id'],int(time.time())+30*86400))
                 con.commit()
@@ -1070,17 +1252,7 @@ class Handler(BaseHTTPRequestHandler):
             if user.get('is_supervising'):return self.send_json(403,{'error':'أنهِ وضع الإشراف على الطفل أولًا'})
             con=db()
             try:
-                owner_id=user['id']
-                ids=[owner_id]
-                if user.get('account_type')=='parent':
-                    ids+= [row['id'] for row in con.execute("SELECT id FROM users WHERE parent_user_id=? AND account_type='child'",(owner_id,)).fetchall()]
-                data_tables=('user_playlist_seen','user_videos','user_channels','user_playlists','user_collection_videos','user_collection_playlists','user_categories','user_collection_categories','watch_sessions','watch_time_daily','user_watch_history','user_completed_videos','user_collection_history','user_collection_completed','user_video_sources','user_video_decisions','user_category_orders','user_collection_category_orders','sessions','feedback')
-                for uid in ids:
-                    for table in data_tables:
-                        con.execute('DELETE FROM '+table+' WHERE user_id=?',(uid,))
-                    con.execute('DELETE FROM child_link_codes WHERE parent_user_id=?',(uid,))
-                placeholders=','.join('?' for _ in ids)
-                con.execute('DELETE FROM users WHERE id IN ('+placeholders+')',ids)
+                delete_user_account_rows(con,user['id'],user.get('account_type'))
                 con.commit()
                 return self.send_json(200,{'ok':True},{'Set-Cookie':self.cookie_logout()})
             finally:con.close()
@@ -1636,93 +1808,61 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/me/sync':
             user=self.session()
             if not user:return self.send_json(401,{'error':'سجّل الدخول أولًا'})
-            now=int(time.time())
+            return self.send_json(200,sync_user_library(user['id'],force=bool(data.get('force'))))
+        if path=='/api/cron/sync':
+            if not CRON_SECRET:return self.send_json(503,{'error':'CRON_SECRET not configured'})
+            provided=self.headers.get('X-Cron-Secret','')
+            if not hmac.compare_digest(provided,CRON_SECRET):return self.send_json(403,{'error':'Unauthorized'})
+            started=time.time()
             con=db()
             try:
-                con.execute('BEGIN IMMEDIATE')
-                row=con.execute('SELECT last_sync_at FROM user_sync_state WHERE user_id=?',(user['id'],)).fetchone()
-                last_sync_at=int(row['last_sync_at']) if row else 0
-                if last_sync_at and now-last_sync_at<SYNC_MIN_INTERVAL:
-                    con.rollback()
-                    return self.send_json(200,{'added':[],'count':0,'errors':[],'skipped':True,'last_sync_at':last_sync_at,'next_sync_at':last_sync_at+SYNC_MIN_INTERVAL})
-                con.execute('INSERT INTO user_sync_state(user_id,last_sync_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_sync_at=excluded.last_sync_at',(user['id'],now))
-                con.commit()
+                user_ids=[int(r['id']) for r in con.execute('''SELECT DISTINCT u.id FROM users u
+                    WHERE COALESCE(u.disabled,0)=0 AND (
+                        EXISTS(SELECT 1 FROM user_channels ch WHERE ch.user_id=u.id)
+                        OR EXISTS(SELECT 1 FROM user_playlists pl WHERE pl.user_id=u.id)
+                    ) ORDER BY u.id''').fetchall()]
             finally:con.close()
-            con=db();channels=con.execute('SELECT ch.*,cat.name AS category FROM user_channels ch JOIN user_categories cat ON cat.id=ch.category_id WHERE ch.user_id=?',(user['id'],)).fetchall();playlists=con.execute('SELECT pl.*,cat.name AS category FROM user_playlists pl JOIN user_categories cat ON cat.id=pl.category_id WHERE pl.user_id=?',(user['id'],)).fetchall();con.close()
-            added=[];errors=[]
-            for ch in channels:
+            total_added=0;errors_count=0;synced=0
+            for uid in user_ids:
                 try:
-                    cursor=ch['last_video_id']
-                    if not cursor:
-                        local=db();known=local.execute('SELECT v.video_id FROM user_video_sources s JOIN user_videos v ON v.user_id=s.user_id AND v.video_id=s.video_id WHERE s.user_id=? AND s.source_type=\'channel\' AND s.source_id=? ORDER BY v.published_at DESC LIMIT 1',(user['id'],str(ch['id']))).fetchone();local.close()
-                        cursor=known['video_id'] if known else ''
-                    checkpoint=ch['last_video_published_at'] or datetime.fromtimestamp(ch['created_at'],tz=datetime.now().astimezone().tzinfo).isoformat()
-                    since_timestamp=timestamp_epoch(checkpoint) or ch['created_at']
-                    _,feed_items,next_cursor=youtube_feed(ch['youtube_channel_id'],since_timestamp,cursor)
-                    latest_published=checkpoint
-                    short_ids=youtube_channel_short_ids(ch['youtube_channel_id'],(video['video_id'] for video in feed_items)) if ch['ignore_shorts'] and feed_items else set()
-                    for video in feed_items:
-                        published_timestamp=timestamp_epoch(video['published_at'])
-                        if published_timestamp is None:continue
-                        if published_timestamp<=ch['created_at']:continue
-                        latest_published=later_timestamp(latest_published,video['published_at'])
-                        if video['video_id'] in short_ids:continue
-                        local=db();excluded=local.execute('SELECT 1 FROM user_video_decisions WHERE user_id=? AND video_id=?',(user['id'],video['video_id'])).fetchone()
-                        if excluded:local.close();continue
-                        exists=local.execute('SELECT duration_seconds FROM user_videos WHERE user_id=? AND video_id=?',(user['id'],video['video_id'])).fetchone()
-                        if exists:
-                            synced_duration=normalize_duration(video.get('duration_seconds'))
-                            if synced_duration and not exists['duration_seconds']:
-                                local.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user['id'],video['video_id']));local.commit()
-                            local.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user['id'],video['video_id'],'channel',str(ch['id']),int(time.time())));local.commit();local.close();continue
-                        local.close()
-                        duration=ensure_video_duration(video)
-                        local=db();local.execute('INSERT OR IGNORE INTO user_videos(user_id,video_id,title,description,channel_id,channel_title,category_id,published_at,thumbnail_url,video_url,created_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(user['id'],video['video_id'],video['title'],video['description'],ch['youtube_channel_id'],video['channel_title'],ch['category_id'],video['published_at'],video['thumbnail_url'],video['video_url'],int(time.time()),duration));local.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user['id'],video['video_id'],'channel',str(ch['id']),int(time.time())));local.commit();local.close();added.append({'title':video['title'],'category':ch['category']})
-                    if (next_cursor and next_cursor!=cursor) or latest_published!=checkpoint:
-                        local=db();local.execute('UPDATE user_channels SET last_video_id=?,last_video_published_at=? WHERE id=? AND user_id=?',(next_cursor or cursor,latest_published,ch['id'],user['id']));local.commit();local.close()
-                except Exception as exc:errors.append({'channel':ch['title'],'error':sync_source_error(exc)})
-            for playlist in playlists:
-                try:
-                    # Playlist order/count and upload dates do not identify new membership.
-                    # Reconcile the full membership against the baseline captured on add.
-                    con=db()
-                    seen_video_ids={r['video_id'] for r in con.execute('SELECT video_id FROM user_playlist_seen WHERE user_id=? AND playlist_id=?',(user['id'],playlist['id']))}
-                    existing_video_ids={r['video_id'] for r in con.execute('SELECT video_id FROM user_videos WHERE user_id=?',(user['id'],))}
-                    known_video_ids=seen_video_ids | existing_video_ids
-                    con.close()
-                    _,feed_items,total_count=youtube_playlist_feed(playlist['youtube_playlist_id'],1,True,known_video_ids=known_video_ids)
-                    checkpoint=playlist['last_video_published_at'] or datetime.fromtimestamp(playlist['created_at'],tz=datetime.now().astimezone().tzinfo).isoformat()
-                    latest_published=checkpoint
-                    for video in feed_items:
-                        observed_at=int(time.time())
-                        latest_published=later_timestamp(latest_published,video['published_at'])
-                        con=db();excluded=con.execute('SELECT 1 FROM user_video_decisions WHERE user_id=? AND video_id=?',(user['id'],video['video_id'])).fetchone()
-                        if excluded:
-                            con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user['id'],playlist['id'],video['video_id'],observed_at));con.commit();con.close();continue
-                        con.close()
-                        # Baseline and removed videos need no per-item DB connection.
-                        if video['video_id'] in seen_video_ids and video['video_id'] not in existing_video_ids:continue
-                        con=db();seen=con.execute('SELECT 1 FROM user_playlist_seen WHERE user_id=? AND playlist_id=? AND video_id=?',(user['id'],playlist['id'],video['video_id'])).fetchone();exists=con.execute('SELECT duration_seconds FROM user_videos WHERE user_id=? AND video_id=?',(user['id'],video['video_id'])).fetchone()
-                        if seen:
-                            synced_duration=normalize_duration(video.get('duration_seconds'))
-                            if exists and synced_duration and not exists['duration_seconds']:
-                                con.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user['id'],video['video_id']))
-                            if exists:con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user['id'],video['video_id'],'playlist',str(playlist['id']),int(time.time())));con.commit()
-                            con.close();continue
-                        if exists:
-                            synced_duration=normalize_duration(video.get('duration_seconds'))
-                            if synced_duration and not exists['duration_seconds']:
-                                con.execute('UPDATE user_videos SET duration_seconds=? WHERE user_id=? AND video_id=? AND (duration_seconds IS NULL OR duration_seconds<=0)',(synced_duration,user['id'],video['video_id']))
-                            con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user['id'],playlist['id'],video['video_id'],observed_at));con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user['id'],video['video_id'],'playlist',str(playlist['id']),observed_at));con.commit();con.close();continue
-                        con.close()
-                        duration=ensure_video_duration(video)
-                        con=db();con.execute('INSERT OR IGNORE INTO user_videos(user_id,video_id,title,description,channel_id,channel_title,category_id,published_at,thumbnail_url,video_url,created_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(user['id'],video['video_id'],video['title'],video['description'],video['channel_id'] or playlist['youtube_playlist_id'],video['channel_title'] or playlist['title'],playlist['category_id'],video['published_at'],video['thumbnail_url'],video['video_url'],observed_at,duration));con.execute('INSERT OR IGNORE INTO user_playlist_seen(user_id,playlist_id,video_id,seen_at) VALUES(?,?,?,?)',(user['id'],playlist['id'],video['video_id'],observed_at));con.execute('INSERT OR IGNORE INTO user_video_sources(user_id,video_id,source_type,source_id,created_at) VALUES(?,?,?,?,?)',(user['id'],video['video_id'],'playlist',str(playlist['id']),observed_at));con.commit();con.close();added.append({'title':video['title'],'category':playlist['category']})
-                    con=db();con.execute('UPDATE user_playlists SET last_item_count=?,last_video_published_at=? WHERE id=? AND user_id=?',(total_count,latest_published,playlist['id'],user['id']));con.commit();con.close()
-                except Exception as exc:errors.append({'channel':playlist['title'],'error':sync_source_error(exc)})
+                    res=sync_user_library(uid,force=True)
+                    if not res.get('skipped'):synced+=1
+                    total_added+=int(res.get('count') or 0)
+                    errors_count+=len(res.get('errors') or [])
+                except Exception:errors_count+=1
+            return self.send_json(200,{'ok':True,'users_checked':len(user_ids),'users_synced':synced,'total_added':total_added,'errors_count':errors_count,'duration_ms':int((time.time()-started)*1000)})
+        if path=='/api/admin/users/toggle-disable':
+            admin=self.require_admin_session()
+            if not admin:return
+            try:target_id=int(data.get('user_id'))
+            except (TypeError,ValueError):return self.send_json(400,{'error':'معرف المستخدم غير صالح'})
+            if target_id==admin['id']:return self.send_json(400,{'error':'لا يمكنك تعطيل حساب المسؤول الخاص بك'})
+            disabled=1 if data.get('disabled') else 0
+            con=db()
             try:
-                con=db();con.execute('INSERT INTO user_sync_state(user_id,last_sync_at,last_sync_added,last_sync_errors) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET last_sync_added=excluded.last_sync_added,last_sync_errors=excluded.last_sync_errors',(user['id'],now,len(added),json.dumps(errors,ensure_ascii=False)));con.commit();con.close()
-            except Exception:pass
-            return self.send_json(200,{'added':added,'count':len(added),'errors':errors,'skipped':False,'last_sync_at':now,'next_sync_at':now+SYNC_MIN_INTERVAL})
+                row=con.execute('SELECT id,name FROM users WHERE id=?',(target_id,)).fetchone()
+                if not row:return self.send_json(404,{'error':'المستخدم غير موجود'})
+                con.execute('UPDATE users SET disabled=? WHERE id=?',(disabled,target_id))
+                if disabled:
+                    con.execute('DELETE FROM sessions WHERE user_id=?',(target_id,))
+                    con.execute('UPDATE sessions SET active_child_id=NULL WHERE active_child_id=?',(target_id,))
+                con.commit()
+                return self.send_json(200,{'ok':True,'user_id':target_id,'disabled':bool(disabled)})
+            finally:con.close()
+        if path=='/api/admin/users/delete':
+            admin=self.require_admin_session()
+            if not admin:return
+            try:target_id=int(data.get('user_id'))
+            except (TypeError,ValueError):return self.send_json(400,{'error':'معرف المستخدم غير صالح'})
+            if target_id==admin['id']:return self.send_json(400,{'error':'لا يمكنك حذف حساب المسؤول الخاص بك'})
+            con=db()
+            try:
+                row=con.execute("SELECT id,COALESCE(account_type,'user') AS account_type FROM users WHERE id=?",(target_id,)).fetchone()
+                if not row:return self.send_json(404,{'error':'المستخدم غير موجود'})
+                deleted_count=delete_user_account_rows(con,row['id'],row['account_type'])
+                con.commit()
+                return self.send_json(200,{'ok':True,'deleted':deleted_count})
+            finally:con.close()
         return self.send_json(404,{'error':'غير موجود'})
 
 if __name__=='__main__':
