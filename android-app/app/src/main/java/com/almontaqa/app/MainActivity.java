@@ -215,6 +215,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         handleIncomingIntent(getIntent());
+        requestNotifPermissionOnce();
         UpdateChecker.checkIfDue(this);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -312,6 +313,16 @@ public class MainActivity extends AppCompatActivity {
             ))
             .setNegativeButton("إلغاء", null)
             .show();
+    }
+
+    private void requestNotifPermissionOnce() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            android.content.SharedPreferences prefs = getSharedPreferences("almontaqa_prefs", Context.MODE_PRIVATE);
+            if (!prefs.getBoolean("notif_prompted", false)) {
+                prefs.edit().putBoolean("notif_prompted", true).apply();
+                requestNotifPermissionIfNeeded();
+            }
+        }
     }
 
     private void requestNotifPermissionIfNeeded() {
@@ -488,24 +499,45 @@ public class MainActivity extends AppCompatActivity {
         Long playlistId,
         long userId
     ) {
+        showStreamDownloadDialog(activity, media, fallbackTitle, fallbackChannel, category, libraryType, playlistId, userId, null);
+    }
+
+    public static void showStreamDownloadDialog(
+        Activity activity,
+        YouTubeExtractor.ExtractedMedia media,
+        String fallbackTitle,
+        String fallbackChannel,
+        String category,
+        String libraryType,
+        Long playlistId,
+        long userId,
+        YouTubeExtractor.AudioTrackOption preferredAudio
+    ) {
         if (media == null || media.options.isEmpty()) {
             Toast.makeText(activity, "لا توجد جودات متاحة للتحميل لهذا الفيديو", Toast.LENGTH_SHORT).show();
             return;
         }
+        YouTubeExtractor.AudioTrackOption audioToUse = preferredAudio != null ? preferredAudio : media.defaultAudioTrack;
         List<YouTubeExtractor.StreamOption> opts = media.options;
-        String[] items = new String[opts.size()];
+        List<BottomSheetHelper.SheetItem> sheetItems = new java.util.ArrayList<>();
         for (int i = 0; i < opts.size(); i++) {
             YouTubeExtractor.StreamOption o = opts.get(i);
-            String size = o.estimatedBytes > 0 ? "  (~" + OfflineStore.formatBytes(o.estimatedBytes) + ")" : "";
-            items[i] = o.label + size;
+            String size = o.estimatedBytes > 0 ? "الحجم التقريبي: " + OfflineStore.formatBytes(o.estimatedBytes) : "";
+            sheetItems.add(new BottomSheetHelper.SheetItem(o.label, size, false));
         }
+        String subtitle = (media.audioTracks.size() > 1 && audioToUse != null)
+            ? "الصوت: " + audioToUse.label
+            : null;
         String finalTitle = (fallbackTitle != null && !fallbackTitle.isEmpty()) ? fallbackTitle : media.title;
         String finalChannel = (fallbackChannel != null && !fallbackChannel.isEmpty()) ? fallbackChannel : media.channelName;
 
-        new AlertDialog.Builder(activity)
-            .setTitle("تحميل أوفلاين")
-            .setItems(items, (d, which) -> {
-                YouTubeExtractor.StreamOption opt = opts.get(which);
+        BottomSheetHelper.showOptionSheet(
+            activity,
+            "تحميل أوفلاين",
+            subtitle,
+            sheetItems,
+            which -> {
+                YouTubeExtractor.StreamOption opt = media.resolveWithAudioTrack(opts.get(which), audioToUse);
                 Intent svc = new Intent(activity, DownloadService.class);
                 svc.setAction(DownloadService.ACTION_ENQUEUE);
                 svc.putExtra(DownloadService.EXTRA_VIDEO_ID, media.videoId);
@@ -524,9 +556,8 @@ public class MainActivity extends AppCompatActivity {
                 svc.putExtra(DownloadService.EXTRA_AUDIO_URL, opt.audioUrl);
                 ContextCompat.startForegroundService(activity, svc);
                 Toast.makeText(activity, "بدأ التحميل في الخلفية (" + opt.shortLabel + ")", Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton("إلغاء", null)
-            .show();
+            }
+        );
     }
 
     public final class AlmontaqaBridge {
@@ -567,7 +598,6 @@ public class MainActivity extends AppCompatActivity {
         public void playVideo(String json) {
             runOnUiThread(() -> {
                 try {
-                    requestNotifPermissionIfNeeded();
                     JSONObject o = new JSONObject(json);
                     String videoId = o.optString("videoId", "");
                     if (videoId.isEmpty()) return;

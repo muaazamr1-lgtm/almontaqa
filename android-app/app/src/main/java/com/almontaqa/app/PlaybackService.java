@@ -15,6 +15,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -33,6 +34,12 @@ import java.util.UUID;
 @OptIn(markerClass = UnstableApi.class)
 public class PlaybackService extends MediaSessionService {
 
+    public static final String ACTION_LOCAL_BIND = "com.almontaqa.app.action.LOCAL_BIND";
+
+    public interface PlaybackErrorListener {
+        void onPlaybackError(String videoId, String message);
+    }
+
     public static final class PlaybackContext {
         public String videoId = "";
         public String title = "";
@@ -47,6 +54,8 @@ public class PlaybackService extends MediaSessionService {
         public String qualityLabel = "";
         public boolean fromExternalShare = false;
         public YouTubeExtractor.ExtractedMedia extracted = null;
+        public YouTubeExtractor.StreamOption activeOption = null;
+        public YouTubeExtractor.AudioTrackOption activeAudioTrack = null;
         public String sessionId = "";
         public String watchDate = "";
         public long accumulatedMs = 0L;
@@ -58,6 +67,7 @@ public class PlaybackService extends MediaSessionService {
     private ExoPlayer player;
     private MediaSession mediaSession;
     private PlaybackContext currentContext;
+    private PlaybackErrorListener errorListener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastHeartbeatSentAt = 0L;
 
@@ -116,6 +126,14 @@ public class PlaybackService extends MediaSessionService {
                     }
                 }
             }
+
+            @Override
+            public void onPlayerError(@NonNull PlaybackException error) {
+                android.util.Log.e("AlmontaqaPlayer", "ExoPlayer error", error);
+                if (errorListener != null && currentContext != null) {
+                    errorListener.onPlaybackError(currentContext.videoId, error.getMessage());
+                }
+            }
         });
 
         Intent openIntent = new Intent(this, NativePlayerActivity.class);
@@ -130,8 +148,13 @@ public class PlaybackService extends MediaSessionService {
         mediaSession = new MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build();
+        addSession(mediaSession);
 
         handler.postDelayed(watchTick, 3000L);
+    }
+
+    public void setPlaybackErrorListener(@Nullable PlaybackErrorListener listener) {
+        this.errorListener = listener;
     }
 
     @Nullable
@@ -143,10 +166,10 @@ public class PlaybackService extends MediaSessionService {
     @Nullable
     @Override
     public IBinder onBind(@Nullable Intent intent) {
-        if (intent != null && MediaSessionService.SERVICE_INTERFACE.equals(intent.getAction())) {
-            return super.onBind(intent);
+        if (intent != null && ACTION_LOCAL_BIND.equals(intent.getAction())) {
+            return localBinder;
         }
-        return localBinder;
+        return super.onBind(intent);
     }
 
     public ExoPlayer getPlayer() {
@@ -247,6 +270,10 @@ public class PlaybackService extends MediaSessionService {
         }
         currentContext.isAudioOnly = option.audioOnly;
         currentContext.qualityLabel = option.shortLabel;
+        currentContext.activeOption = option;
+        if (ctx.activeAudioTrack != null) {
+            currentContext.activeAudioTrack = ctx.activeAudioTrack;
+        }
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
             .setUserAgent(OkHttpDownloader.USER_AGENT)
@@ -330,6 +357,7 @@ public class PlaybackService extends MediaSessionService {
         handler.removeCallbacks(watchTick);
         flushPreviousSession();
         if (mediaSession != null) {
+            removeSession(mediaSession);
             mediaSession.release();
             mediaSession = null;
         }

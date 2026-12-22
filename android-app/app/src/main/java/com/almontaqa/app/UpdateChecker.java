@@ -24,7 +24,7 @@ public final class UpdateChecker {
 
     private static final String PREF = "almontaqa_updates";
     private static final String KEY_LAST_CHECK = "last_check_ms";
-    private static final long CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L; // 24h
+    private static final long CHECK_INTERVAL_MS = 60L * 60L * 1000L; // 1h
     private static final Pattern VERSION_CODE_PATTERN = Pattern.compile("versionCode\\s*[:=]\\s*(\\d+)");
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
