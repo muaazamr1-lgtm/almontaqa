@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_light">#F8FAFC</color>
+    <color name="bg_dark">#090B0F</color>
+    <color name="surface_light">#FFFFFF</color>
+    <color name="surface_dark">#11141B</color>
+    <color name="text_light">#0F172A</color>
+    <color name="text_dark">#F1F5F9</color>
+    <color name="muted_light">#64748B</color>
+    <color name="muted_dark">#8B98AB</color>
+    <color name="brand_teal">#0D9488</color>
+    <color name="brand_teal_dark">#2DD4BF</color>
+    <color name="danger_red">#DC2626</color>
+</resources>

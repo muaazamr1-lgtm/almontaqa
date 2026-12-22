@@ -11,3 +11,6 @@ backup
 .env
 .env.*
 data
+android-app
+scripts
+dist-apks

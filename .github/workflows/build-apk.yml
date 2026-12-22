@@ -1,0 +1,100 @@
+name: Build Signed Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android-app/**'
+      - 'scripts/build-android-icons.py'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/android-app/release.p12"
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android-app/release.p12" >> "$GITHUB_ENV"
+          else
+            echo "Warning: ANDROID_KEYSTORE_B64 not set; building with debug signing." >&2
+          fi
+
+      - name: Build Almontaqa Release APK
+        working-directory: android-app
+        env:
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          gradle --no-daemon :app:assembleRelease --stacktrace
+
+      - name: Package & verify signed APK
+        run: |
+          mkdir -p dist-apks
+          APK_PATH="$(find android-app/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          test -f "$APK_PATH"
+          cp "$APK_PATH" dist-apks/Almontaqa.apk
+          APKSIGNER="$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs dist-apks/Almontaqa.apk
+          fi
+          ls -lh dist-apks/Almontaqa.apk
+
+      - name: Extract app version metadata
+        id: meta
+        run: |
+          VCODE="$(grep -E 'versionCode\s+[0-9]+' android-app/app/build.gradle | head -n 1 | awk '{print $2}')"
+          VNAME="$(grep -E 'versionName\s+"[^"]+"' android-app/app/build.gradle | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          echo "version_code=${VCODE:-1}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VNAME:-1.0.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: almontaqa-apk
+          path: dist-apks/Almontaqa.apk
+
+      - name: Publish latest-apk GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="تطبيق أندرويد الرسمي لمنصة المُنْتَقَى — الإصدار ${{ steps.meta.outputs.version_name }}
+          تشغيل أثناء غلق الشاشة وفي الخلفية، بلا إعلانات، وتحميل الفيديوهات والصوت للمشاهدة أوفلاين.
+
+          versionCode:${{ steps.meta.outputs.version_code }}"
+          if ! gh release view latest-apk --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create latest-apk \
+              --repo "${{ github.repository }}" \
+              --title "تطبيق المُنْتَقَى للأندرويد (v${{ steps.meta.outputs.version_name }})" \
+              --notes "$NOTES"
+          else
+            gh release edit latest-apk \
+              --repo "${{ github.repository }}" \
+              --title "تطبيق المُنْتَقَى للأندرويد (v${{ steps.meta.outputs.version_name }})" \
+              --notes "$NOTES"
+          fi
+          gh release upload latest-apk dist-apks/Almontaqa.apk --repo "${{ github.repository }}" --clobber

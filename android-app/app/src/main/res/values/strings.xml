@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">المُنْتَقَى</string>
+    <string name="offline_title">التحميلات (أوفلاين)</string>
+    <string name="playback_channel_name">تشغيل الفيديو والصوت</string>
+    <string name="download_channel_name">تحميل الفيديوهات</string>
+</resources>

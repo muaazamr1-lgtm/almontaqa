@@ -966,6 +966,13 @@ class Handler(BaseHTTPRequestHandler):
                 }
             finally:con.close()
             return self.send_json(200,{'summary':summary,'users':users_list})
+        if path=='/download/apk':
+            self.send_response(302)
+            self.send_header('Location','https://github.com/muaazamr1-lgtm/almontaqa/releases/download/latest-apk/Almontaqa.apk')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('X-Content-Type-Options','nosniff')
+            self.end_headers()
+            return
         if path in ('/','/statistics','/watch','/playlists','/videos','/supervision','/settings','/account','/login','/register','/admin'):
             try:
                 with open('index.html','rb') as f: body=f.read()

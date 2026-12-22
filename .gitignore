@@ -28,3 +28,12 @@ backup/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Android build outputs & signing secrets
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/*.p12
+android-app/*.jks
+dist-apks/

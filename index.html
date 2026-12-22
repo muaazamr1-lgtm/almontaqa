@@ -2874,6 +2874,18 @@ body.sx-detail-open{overflow:hidden}
     @media(max-width:900px){.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:680px){.admin-hero{padding:20px 18px}.admin-user-card{grid-template-columns:1fr}.admin-user-actions{width:100%}.admin-user-actions button{flex:1}}
 
+    /* ===== Android APK Download Action ===== */
+    .card-actions .card-action-download{color:var(--app-muted);border-color:var(--app-border)}
+    .card-actions .card-action-download:hover{background:var(--app-accent-soft);border-color:color-mix(in srgb,var(--app-brand) 30%,transparent);color:var(--app-brand)}
+    .card-actions .card-action-download.downloaded{background:var(--app-accent-soft);border-color:var(--app-brand);color:var(--app-brand)}
+    .account-apk-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border:1px solid color-mix(in srgb,var(--app-brand) 28%,var(--app-border));border-radius:14px;background:var(--app-accent-soft);margin-top:12px}
+    .account-apk-row strong{display:block;font-size:13.5px;color:var(--app-text)}
+    .account-apk-row small{display:block;font-size:12px;color:var(--app-muted);margin-top:2px}
+    .account-apk-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;background:var(--app-accent);color:var(--app-on-accent);text-decoration:none;font-size:12.5px;font-weight:700;white-space:nowrap}
+    .account-apk-btn:hover{background:var(--app-accent-hover)}
+    .account-apk-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    @media(max-width:600px){.account-apk-row{flex-direction:column;align-items:stretch}.account-apk-btn{justify-content:center}}
+
     @media(prefers-reduced-motion:reduce){
       .card:hover .thumb img{transform:none}
     }
@@ -2898,6 +2910,7 @@ body.sx-detail-open{overflow:hidden}
       <div class="top-actions">
         <div class="landing-header-actions"><button type="button" class="landing-header-login" data-auth="login">دخول</button><button type="button" class="landing-header-start" data-auth="register">ابدأ الآن</button><button type="button" class="theme-toggle" id="landingThemeToggle" aria-label="تفعيل الوضع الداكن" aria-pressed="false" title="تفعيل الوضع الداكن"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></div>
         <div class="header-actions" id="headerActions" hidden>
+          <button type="button" class="icon-btn" id="headerDownloads" aria-label="التحميلات (أوفلاين)" title="التحميلات (أوفلاين)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg></button>
           <a class="icon-btn" id="headerAdmin" href="/admin" aria-label="لوحة الإدارة" title="لوحة الإدارة" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg></a>
           <a class="icon-btn" id="headerSupervision" href="/supervision" aria-label="الإشراف على الأبناء" title="الإشراف على الأبناء"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.75 19.5 6v5.25c0 4.65-3.15 8.85-7.5 10-4.35-1.15-7.5-5.35-7.5-10V6L12 2.75Z"></path><path d="m9.25 12.25 2 2 3.75-4"></path></svg></a>
           <button type="button" class="theme-toggle" id="themeToggle" aria-label="تفعيل الوضع الداكن" aria-pressed="false" title="تفعيل الوضع الداكن"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
@@ -3084,7 +3097,7 @@ body.sx-detail-open{overflow:hidden}
       <footer class="landing-footer">
         <span class="landing-footer-brand"><svg class="brand-glyph" viewBox="0 0 100 100" fill="none" aria-hidden="true"><rect x="2" y="2" width="96" height="96" rx="24" fill="var(--brand-mark-bg)"/><path d="M36 19H28a9 9 0 0 0-9 9v8" stroke="var(--brand-mark-stroke)" stroke-width="6.5" stroke-linecap="round"/><path d="M64 19h8a9 9 0 0 1 9 9v8" stroke="var(--brand-mark-stroke)" stroke-width="6.5" stroke-linecap="round"/><path d="M81 64v8a9 9 0 0 1-9 9h-8" stroke="var(--brand-mark-stroke)" stroke-width="6.5" stroke-linecap="round"/><path d="M19 64v8a9 9 0 0 0 9 9h8" stroke="var(--brand-mark-stroke)" stroke-width="6.5" stroke-linecap="round"/><path d="M43 35.5c0-1.9 2.1-3.1 3.7-2.1l22.8 14.5c1.5 1 1.5 3.2 0 4.2L46.7 66.6c-1.6 1-3.7-.2-3.7-2.1V35.5Z" fill="var(--app-brand)"/></svg>المُنْتَقَى</span>
         <span>صُنع للمشاهدة الواعية، لا للتشتيت.</span>
-        <div class="landing-footer-links"><a href="#" data-auth="login">دخول</a><a href="#" data-auth="register">حساب جديد</a></div>
+        <div class="landing-footer-links"><a href="/download/apk">تطبيق أندرويد (APK)</a><a href="#" data-auth="login">دخول</a><a href="#" data-auth="register">حساب جديد</a></div>
       </footer>
     </section>
     <div id="libraryView">
@@ -3404,6 +3417,13 @@ body.sx-detail-open{overflow:hidden}
             </form>
             <p class="account-supervisor" id="accountSupervisorLine" hidden></p>
           </div>
+          <div class="account-apk-row" id="accountApkRow">
+            <div>
+              <strong>تطبيق أندرويد (APK)</strong>
+              <small>تشغيل أثناء غلق الشاشة، بلا إعلانات، وتحميل الفيديوهات للمشاهدة أوفلاين.</small>
+            </div>
+            <a class="account-apk-btn" href="/download/apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>تحميل APK</a>
+          </div>
         </section>
       </div>
       <footer class="account-foot" aria-label="تسجيل الخروج وحذف الحساب">
@@ -3526,9 +3546,38 @@ body.sx-detail-open{overflow:hidden}
 <div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
 <script>
 let selected='الكل',categories=[],videos=[],collectionCategories=[],collectionPlaylists=[],collectionVideos=[],collectionSelectedCategory='all',activeCollectionPlaylistId=null,activeLibraryType='video';
+const isAndroidApk=Boolean(window.AlmontaqaAndroidBridge);
+let downloadedVideoIds=new Set();
+function refreshDownloadedIds(){
+ if(!isAndroidApk)return;
+ try{
+  const parsed=JSON.parse(window.AlmontaqaAndroidBridge.getDownloadedVideoIds()||'[]');
+  downloadedVideoIds=new Set(Array.isArray(parsed)?parsed:[]);
+ }catch{downloadedVideoIds=new Set()}
+}
+refreshDownloadedIds();
+window.__almontaqaRefreshDownloads=()=>{
+ refreshDownloadedIds();
+ if(typeof render==='function'&&!document.querySelector('#libraryView')?.hidden)render();
+ if(typeof loadCollectionDetail==='function'&&playlistLibraryPage&&activeCollectionPlaylistId&&!document.querySelector('#collectionDetail')?.hidden){
+  document.querySelectorAll('#collectionVideosGrid [data-download-video]').forEach(btn=>{
+   const id=btn.dataset.downloadVideo;
+   const done=downloadedVideoIds.has(id);
+   btn.classList.toggle('downloaded',done);
+   btn.title=done?'محمّل أوفلاين — اضغط لإعادة التحميل':'تحميل أوفلاين';
+  });
+ }
+};
+window.__almontaqaFallbackPlay=videoId=>{
+ window.__almontaqaBypassNative=true;
+ try{openVideo(videoId)}finally{window.__almontaqaBypassNative=false}
+};
+const DOWNLOAD_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 18.5h14"/></svg>';
+const DOWNLOADED_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/><path d="M5 20h14"/></svg>';
+document.querySelector('#headerDownloads')?.addEventListener('click',()=>{if(isAndroidApk)window.AlmontaqaAndroidBridge.openOfflineLibrary()});
 const tabs=document.querySelector('#tabs'),grid=document.querySelector('#grid'),empty=document.querySelector('#empty');const themeToggle=document.querySelector('#themeToggle');
 function scrollPageTop(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-function setThemeMode(mode){const dark=mode==='dark';document.documentElement.dataset.theme=dark?'dark':'light';const nextLabel=dark?'الوضع الفاتح':'الوضع الليلي';[themeToggle,document.querySelector('#authThemeToggle')].filter(Boolean).forEach(button=>{button.setAttribute('aria-label','التبديل إلى '+nextLabel);button.title='التبديل إلى '+nextLabel;button.setAttribute('aria-pressed',String(dark))});document.querySelector('meta[name="theme-color"]').content=dark?'#0A0C0D':'#F6F7F7';try{localStorage.setItem('almontaqa-theme',dark?'dark':'light')}catch{}}
+function setThemeMode(mode){const dark=mode==='dark';document.documentElement.dataset.theme=dark?'dark':'light';const nextLabel=dark?'الوضع الفاتح':'الوضع الليلي';[themeToggle,document.querySelector('#authThemeToggle')].filter(Boolean).forEach(button=>{button.setAttribute('aria-label','التبديل إلى '+nextLabel);button.title='التبديل إلى '+nextLabel;button.setAttribute('aria-pressed',String(dark))});document.querySelector('meta[name="theme-color"]').content=dark?'#090B0F':'#F8FAFC';try{localStorage.setItem('almontaqa-theme',dark?'dark':'light')}catch{}if(isAndroidApk){try{window.AlmontaqaAndroidBridge.syncTheme(dark)}catch{}}}
 setThemeMode(document.documentElement.dataset.theme==='dark'?'dark':'light');
 const toggleTheme=()=>setThemeMode(document.documentElement.dataset.theme==='dark'?'light':'dark');
 themeToggle.addEventListener('click',toggleTheme);
@@ -3582,13 +3631,16 @@ function render(){
     const durationChip=hideThumbnails?`<span class="chip duration-chip" aria-label="مدة الفيديو ${durationLabel}">${durationLabel}</span>`:'';
     const titleMarkup=(hideThumbnails||childView)?`<h2><button type="button" class="card-title-btn" data-play="${esc(v.video_id)}" aria-label="${esc('تشغيل: '+v.title)}">${esc(v.title)}</button></h2>`:`<h2>${esc(v.title)}</h2>`;
     const watchLaterButton=watchLaterEnabled?`<button type="button" class="card-action card-action-watch-later ${v.watch_later?'active':''}" data-watch-later="${esc(v.video_id)}" aria-pressed="${v.watch_later?'true':'false'}" aria-label="${v.watch_later?'إزالة من المشاهدة لاحقًا':'إضافة إلى المشاهدة لاحقًا'}" title="${v.watch_later?'إزالة من المشاهدة لاحقًا':'إضافة إلى المشاهدة لاحقًا'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1 1 0 0 1 1 1v15l-6.5-4.25L5.5 20.5v-15a1 1 0 0 1 1-1Z"/></svg></button>`:'';
-    const cardActions=`<div class="video-actions card-actions"><button type="button" class="card-action card-action-play" data-remove-action="record" aria-label="تسجيل كمشاهدة" title="تسجيل كمشاهدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6.5 9.5 17 4.5 12"/></svg></button>${watchLaterButton}<button type="button" class="card-action card-action-remove" data-remove-action="discard" aria-label="إزالة" title="إزالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg></button></div>`;
+    const isDl=isAndroidApk&&downloadedVideoIds.has(v.video_id);
+    const downloadButton=isAndroidApk?`<button type="button" class="card-action card-action-download ${isDl?'downloaded':''}" data-download-video="${esc(v.video_id)}" aria-label="${isDl?'محمّل أوفلاين':'تحميل أوفلاين'}" title="${isDl?'محمّل أوفلاين — اضغط لإعادة التحميل':'تحميل أوفلاين'}">${isDl?DOWNLOADED_ICON:DOWNLOAD_ICON}</button>`:'';
+    const cardActions=`<div class="video-actions card-actions"><button type="button" class="card-action card-action-play" data-remove-action="record" aria-label="تسجيل كمشاهدة" title="تسجيل كمشاهدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6.5 9.5 17 4.5 12"/></svg></button>${watchLaterButton}${downloadButton}<button type="button" class="card-action card-action-remove" data-remove-action="discard" aria-label="إزالة" title="إزالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg></button></div>`;
     return `<article class="card ${v.watched?'watched':''}">${thumb}<div class="body"><div class="meta"><span class="chip">${esc(v.category)}</span>${durationChip}<span class="meta-date">${new Date(v.published_at).toLocaleDateString('ar-EG')}</span></div>${titleMarkup}<div class="channel-attribution"><span class="channel-attribution-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span><span>${esc(v.channel_title)}</span></div>${cardActions}</div></article>`;
   }).join('');
  empty.style.display=shown.length?'none':'block';empty.textContent=currentUser?(isWatchLaterSelected?'لا توجد فيديوهات في «المشاهدة لاحقًا» بعد. اضغط أيقونة الساعة على أي فيديو لإضافته إلى هنا.':'لا توجد فيديوهات في هذا التصنيف بعد. افتح الإعدادات لإضافة مصادر أو اجلب الفيديوهات الجديدة.'):'سجّل الدخول لعرض مكتبتك أو أنشئ حسابًا للبدء.';
  const watchedCount=videos.filter(v=>v.watched).length,removeButton=document.querySelector('#removeWatched');removeButton.style.display=!childView&&watchedCount?'inline-block':'none';removeButton.textContent=`إزالة الفيديوهات المحتسبة كمشاهدة (${watchedCount})`;
   grid.querySelectorAll('[data-remove-action]').forEach(button=>button.onclick=async()=>{const video=videos.find(v=>v.video_id===button.closest('.card')?.querySelector('[data-play]')?.dataset.play);if(!video)return;const action=button.dataset.removeAction,messages={record:`تسجيل «${video.title}» كمشاهدة وإضافته إلى سجل المشاهدة ثم إزالته من المكتبة؟`,discard:`إزالة «${video.title}» من المكتبة بلا احتساب مشاهدة أو إضافته للسجل؟`};if(!window.confirm(messages[action]))return;button.disabled=true;try{await api('/api/me/videos/remove',{video_id:video.video_id,action});await loadFeed();if(statisticsPage)await loadStatistics()}catch(error){button.disabled=false;const status=document.querySelector('#status');status.textContent=error.message;status.classList.add('show')}});
   grid.querySelectorAll('[data-watch-later]').forEach(button=>button.onclick=async()=>{const video=videos.find(v=>v.video_id===button.dataset.watchLater);if(!video)return;button.disabled=true;try{await api('/api/me/videos/watch-later',{video_id:video.video_id,watch_later:!Boolean(video.watch_later)});await loadFeed()}catch(error){button.disabled=false;const status=document.querySelector('#status');status.textContent=error.message;status.classList.add('show')}});
+  if(isAndroidApk)grid.querySelectorAll('[data-download-video]').forEach(button=>button.onclick=()=>{const video=videos.find(v=>v.video_id===button.dataset.downloadVideo);if(!video)return;window.AlmontaqaAndroidBridge.requestDownload(JSON.stringify({videoId:video.video_id,title:video.title,channel:video.channel_title,category:video.category,libraryType:'video',playlistId:null}))});
 }
 let categoryDragState=null,categoryDragTimer=null,suppressCategoryClick=false;
 let collectionCategoryDragState=null,collectionCategoryDragTimer=null,suppressCollectionCategoryClick=false;
@@ -3708,6 +3760,23 @@ function stopVideoSession(){
 }
 function videoForCurrentLibrary(videoId){return activeLibraryType==='collection'?collectionVideos.find(video=>video.video_id===videoId):videos.find(video=>video.video_id===videoId)}
 function openVideo(videoId){
+ if(isAndroidApk&&!window.__almontaqaBypassNative){
+  const video=videoForCurrentLibrary(videoId);
+  if(video){
+   try{
+    window.AlmontaqaAndroidBridge.playVideo(JSON.stringify({
+     videoId:video.video_id,
+     title:video.title||'',
+     channel:video.channel_title||'',
+     category:video.category||'',
+     libraryType:activeLibraryType||'video',
+     playlistId:activeLibraryType==='collection'?activeCollectionPlaylistId:null,
+     durationSeconds:Number(video.duration_seconds||0)
+    }));
+    return;
+   }catch{}
+  }
+ }
  if(!watchPage){const source=activeLibraryType==='collection'?'&source=collection&playlist_id='+encodeURIComponent(activeCollectionPlaylistId||''):'';window.open('/watch?v='+encodeURIComponent(videoId)+source,'_blank','noopener,noreferrer');return}
  playVideo(videoId);
 }
@@ -4567,8 +4636,9 @@ async function loadPlaylistLibrary(){
  try{const data=await api('/api/me/playlist-library');collectionCategories=data.categories||[];collectionPlaylists=data.playlists||[];collectionVideos=[];activeLibraryType='collection';document.querySelector('#collectionHome').hidden=false;document.querySelector('#collectionDetail').hidden=true;const categoryParam=new URLSearchParams(location.search).get('category');if(categoryParam&&collectionCategories.some(category=>String(category.id)===categoryParam))collectionSelectedCategory=categoryParam;renderCollectionLibrary();const playlistParam=new URLSearchParams(location.search).get('playlist_id');if(playlistParam)await loadCollectionDetail(playlistParam);return true}catch(error){setCollectionStatus(error.message,true);return false}
 }
 async function loadCollectionDetail(playlistId){
- try{const data=await api('/api/me/playlist-library/items?playlist_id='+encodeURIComponent(playlistId));activeCollectionPlaylistId=Number(data.playlist.id);activeLibraryType='collection';collectionVideos=data.videos||[];document.querySelector('#collectionHome').hidden=true;document.querySelector('#collectionDetail').hidden=false;document.querySelector('#collectionDetailTitle').textContent=data.playlist.title;document.querySelector('#collectionDetailCategory').textContent=data.playlist.category;document.querySelector('#collectionDetailMeta').textContent=`${arabicNumber(collectionVideos.length)} فيديو متاح · ${esc(data.playlist.channel_title)}`;history.replaceState({},'','/playlists?playlist_id='+encodeURIComponent(activeCollectionPlaylistId));document.querySelector('#collectionVideosGrid').innerHTML=collectionVideos.map(video=>`<article class="card"><button type="button" class="thumb" data-play="${esc(video.video_id)}" aria-label="تشغيل: ${esc(video.title)}">${thumbnailMarkup(video.thumbnail_url,video.video_id)||'<span>▶</span>'}<span class="duration-badge" aria-label="مدة الفيديو ${formatVideoDuration(video.duration_seconds)}">${formatVideoDuration(video.duration_seconds)}</span></button><div class="body"><div class="meta"><span class="chip">${esc(data.playlist.category)}</span><span class="meta-date">${video.published_at?new Date(video.published_at).toLocaleDateString('ar-EG'):''}</span></div><h2>${esc(video.title)}</h2><div class="channel-attribution"><span class="channel-attribution-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span><span>${esc(video.channel_title)}</span></div><div class="video-actions card-actions"><button type="button" class="card-action card-action-play" data-collection-action="record" aria-label="تسجيل كمشاهدة" title="تسجيل كمشاهدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6.5 9.5 17 4.5 12"/></svg></button><button type="button" class="card-action card-action-remove" data-collection-action="discard" aria-label="إزالة" title="إزالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg></button></div></div></article>`).join('');const noVideos=document.querySelector('#collectionVideosEmpty');noVideos.textContent='لا توجد فيديوهات متبقية في هذه القائمة.';noVideos.style.display=collectionVideos.length?'none':'block';
+ try{const data=await api('/api/me/playlist-library/items?playlist_id='+encodeURIComponent(playlistId));activeCollectionPlaylistId=Number(data.playlist.id);activeLibraryType='collection';collectionVideos=data.videos||[];document.querySelector('#collectionHome').hidden=true;document.querySelector('#collectionDetail').hidden=false;document.querySelector('#collectionDetailTitle').textContent=data.playlist.title;document.querySelector('#collectionDetailCategory').textContent=data.playlist.category;document.querySelector('#collectionDetailMeta').textContent=`${arabicNumber(collectionVideos.length)} فيديو متاح · ${esc(data.playlist.channel_title)}`;history.replaceState({},'','/playlists?playlist_id='+encodeURIComponent(activeCollectionPlaylistId));document.querySelector('#collectionVideosGrid').innerHTML=collectionVideos.map(video=>{const isDl=isAndroidApk&&downloadedVideoIds.has(video.video_id);const dlBtn=isAndroidApk?`<button type="button" class="card-action card-action-download ${isDl?'downloaded':''}" data-download-video="${esc(video.video_id)}" aria-label="${isDl?'محمّل أوفلاين':'تحميل أوفلاين'}" title="${isDl?'محمّل أوفلاين — اضغط لإعادة التحميل':'تحميل أوفلاين'}">${isDl?DOWNLOADED_ICON:DOWNLOAD_ICON}</button>`:'';return `<article class="card"><button type="button" class="thumb" data-play="${esc(video.video_id)}" aria-label="تشغيل: ${esc(video.title)}">${thumbnailMarkup(video.thumbnail_url,video.video_id)||'<span>▶</span>'}<span class="duration-badge" aria-label="مدة الفيديو ${formatVideoDuration(video.duration_seconds)}">${formatVideoDuration(video.duration_seconds)}</span></button><div class="body"><div class="meta"><span class="chip">${esc(data.playlist.category)}</span><span class="meta-date">${video.published_at?new Date(video.published_at).toLocaleDateString('ar-EG'):''}</span></div><h2>${esc(video.title)}</h2><div class="channel-attribution"><span class="channel-attribution-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span><span>${esc(video.channel_title)}</span></div><div class="video-actions card-actions"><button type="button" class="card-action card-action-play" data-collection-action="record" aria-label="تسجيل كمشاهدة" title="تسجيل كمشاهدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6.5 9.5 17 4.5 12"/></svg></button>${dlBtn}<button type="button" class="card-action card-action-remove" data-collection-action="discard" aria-label="إزالة" title="إزالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg></button></div></div></article>`}).join('');const noVideos=document.querySelector('#collectionVideosEmpty');noVideos.textContent='لا توجد فيديوهات متبقية في هذه القائمة.';noVideos.style.display=collectionVideos.length?'none':'block';
  document.querySelector('#collectionVideosGrid').querySelectorAll('[data-play]').forEach(button=>button.onclick=()=>openVideo(button.dataset.play));
+ if(isAndroidApk)document.querySelector('#collectionVideosGrid').querySelectorAll('[data-download-video]').forEach(button=>button.onclick=()=>{const video=collectionVideos.find(item=>item.video_id===button.dataset.downloadVideo);if(!video)return;window.AlmontaqaAndroidBridge.requestDownload(JSON.stringify({videoId:video.video_id,title:video.title,channel:video.channel_title,category:data.playlist.category,libraryType:'collection',playlistId:activeCollectionPlaylistId}))});
  document.querySelector('#collectionVideosGrid').querySelectorAll('[data-collection-action]').forEach(button=>button.onclick=async()=>{const video=collectionVideos.find(item=>item.video_id===button.closest('.card')?.querySelector('[data-play]')?.dataset.play);if(!video)return;const action=button.dataset.collectionAction,messages={record:`تسجيل «${video.title}» كمشاهدة وإضافته إلى سجل المشاهدة ثم إزالته من القائمة؟`,discard:`إزالة «${video.title}» دون احتساب مشاهدة أو إضافته إلى السجل؟`};if(!window.confirm(messages[action]))return;button.disabled=true;try{await api('/api/me/playlist-library/action',{playlist_id:activeCollectionPlaylistId,video_id:video.video_id,action});await loadCollectionDetail(activeCollectionPlaylistId);setCollectionStatus(action==='record'?'تم تسجيل المشاهدة وإزالة الفيديو من القائمة.':'تمت إزالة الفيديو دون احتساب مشاهدة.')}catch(error){setCollectionStatus(error.message,true);button.disabled=false}});
  return true}catch(error){setCollectionStatus(error.message,true);return false}
 }
@@ -4632,6 +4702,9 @@ function syncUser(){
  if(mainNav)mainNav.hidden=!logged||parentOnly;
  const headerSettings=document.querySelector('#headerSettings'),headerStatistics=document.querySelector('#headerStatistics'),headerSupervision=document.querySelector('#headerSupervision'),headerAdmin=document.querySelector('#headerAdmin'),headerLogout=document.querySelector('#headerLogout'),accountButton=document.querySelector('#accountButton'),accountInitial=document.querySelector('#accountInitial');
  const isAdmin=Boolean(currentUser?.is_admin);
+ const headerDownloads=document.querySelector('#headerDownloads');if(headerDownloads)headerDownloads.hidden=!logged||!isAndroidApk;
+ const accountApkRow=document.querySelector('#accountApkRow');if(accountApkRow)accountApkRow.hidden=isAndroidApk||childView;
+ if(isAndroidApk){try{window.AlmontaqaAndroidBridge.setAccountContext(JSON.stringify({userId:currentUser?.id||0,isChildView:childView}));refreshDownloadedIds()}catch{}}
  if(headerSettings)headerSettings.hidden=!logged||childView||parentOnly;
  if(headerStatistics)headerStatistics.hidden=!logged||childView||parentOnly;
  if(headerSupervision)headerSupervision.hidden=!logged||!(parent||supervising);
