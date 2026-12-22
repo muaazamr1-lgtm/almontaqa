@@ -222,51 +222,79 @@ public final class YouTubeExtractor {
         List<VideoStream> progStreams = info.getVideoStreams();
         if (progStreams != null) {
             for (VideoStream v : progStreams) {
-                if (v == null || !v.isUrl() || v.getFormat() != MediaFormat.MPEG_4) continue;
+                if (v == null || !v.isUrl()) continue;
                 String c = v.getContent();
                 if (c == null || c.isEmpty()) continue;
                 int h = parseHeight(v.getResolution());
                 if (h <= 0) continue;
                 int vbr = v.getBitrate() > 0 ? v.getBitrate() : (h <= 360 ? 600_000 : 1_500_000);
-                byHeight.put(h, new StreamOption(
-                    h + "p (مباشر)",
-                    h + "p",
-                    h,
-                    false,
-                    false,
-                    c,
-                    null,
-                    estimateBytes(duration, vbr)
-                ));
+                if (v.getFormat() == MediaFormat.MPEG_4 || !byHeight.containsKey(h)) {
+                    byHeight.put(h, new StreamOption(
+                        h + "p (مباشر)",
+                        h + "p",
+                        h,
+                        false,
+                        false,
+                        c,
+                        null,
+                        estimateBytes(duration, vbr)
+                    ));
+                }
             }
         }
 
         // 3. Collect adaptive H.264 MP4 video-only streams (for 480p / 720p / 1080p)
-        if (bestM4a != null) {
+        if (selectedAudio != null) {
             List<VideoStream> videoOnly = info.getVideoOnlyStreams();
             if (videoOnly != null) {
-                int audioBps = Math.max(64_000, bestM4a.getAverageBitrate() * 1000);
-                for (VideoStream v : videoOnly) {
-                    if (!isMuxerSafeVideo(v)) continue;
-                    int h = parseHeight(v.getResolution());
-                    if (h != 360 && h != 480 && h != 720 && h != 1080) continue;
-                    // Keep progressive 360p if already available (no muxing needed)
-                    if (h == 360 && byHeight.containsKey(360)) continue;
-                    int vbr = v.getBitrate() > 0
-                        ? v.getBitrate()
-                        : (h >= 1080 ? 3_500_000 : h >= 720 ? 1_800_000 : 900_000);
-                    String label = h == 1080 ? "1080p Full HD" : h == 720 ? "720p HD" : h + "p";
-                    if (!byHeight.containsKey(h)) {
-                        byHeight.put(h, new StreamOption(
-                            label,
-                            h + "p",
-                            h,
-                            false,
-                            true,
-                            v.getContent(),
-                            bestM4a.getContent(),
-                            estimateBytes(duration, vbr + audioBps)
-                        ));
+                int audioBps = Math.max(64_000, selectedAudio.getAverageBitrate() * 1000);
+                // First pass: prefer MediaMuxer-safe H.264 MP4 streams paired with M4A
+                if (bestM4a != null) {
+                    for (VideoStream v : videoOnly) {
+                        if (!isMuxerSafeVideo(v)) continue;
+                        int h = parseHeight(v.getResolution());
+                        if (h != 360 && h != 480 && h != 720 && h != 1080) continue;
+                        if (h == 360 && byHeight.containsKey(360)) continue;
+                        int vbr = v.getBitrate() > 0
+                            ? v.getBitrate()
+                            : (h >= 1080 ? 3_500_000 : h >= 720 ? 1_800_000 : 900_000);
+                        String label = h == 1080 ? "1080p Full HD" : h == 720 ? "720p HD" : h + "p";
+                        if (!byHeight.containsKey(h)) {
+                            byHeight.put(h, new StreamOption(
+                                label,
+                                h + "p",
+                                h,
+                                false,
+                                true,
+                                v.getContent(),
+                                bestM4a.getContent(),
+                                estimateBytes(duration, vbr + audioBps)
+                            ));
+                        }
+                    }
+                }
+                // Second pass fallback: any valid video-only stream if no MP4 H.264 matched
+                if (byHeight.isEmpty()) {
+                    for (VideoStream v : videoOnly) {
+                        if (v == null || !v.isUrl()) continue;
+                        String c = v.getContent();
+                        if (c == null || c.isEmpty()) continue;
+                        int h = parseHeight(v.getResolution());
+                        if (h <= 0) continue;
+                        int vbr = v.getBitrate() > 0 ? v.getBitrate() : 1_200_000;
+                        String label = h + "p";
+                        if (!byHeight.containsKey(h)) {
+                            byHeight.put(h, new StreamOption(
+                                label,
+                                h + "p",
+                                h,
+                                false,
+                                true,
+                                c,
+                                selectedAudio.getContent(),
+                                estimateBytes(duration, vbr + audioBps)
+                            ));
+                        }
                     }
                 }
             }
@@ -279,6 +307,23 @@ public final class YouTubeExtractor {
         List<StreamOption> videoOptions = new ArrayList<>(byHeight.values());
         Collections.sort(videoOptions, Comparator.comparingInt(o -> o.height));
         options.addAll(videoOptions);
+
+        // 4. HLS fallback if no progressive/adaptive streams were returned
+        if (options.isEmpty()) {
+            String hlsUrl = info.getHlsUrl();
+            if (hlsUrl != null && !hlsUrl.isEmpty()) {
+                options.add(new StreamOption(
+                    "تلقائي (HLS)",
+                    "تلقائي",
+                    720,
+                    false,
+                    false,
+                    hlsUrl,
+                    null,
+                    0L
+                ));
+            }
+        }
 
         return new ExtractedMedia(videoId, title, channel, duration, thumb, options, audioOption);
     }

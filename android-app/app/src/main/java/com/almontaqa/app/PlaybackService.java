@@ -20,6 +20,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
@@ -279,6 +280,12 @@ public class PlaybackService extends MediaSessionService {
             MediaSource vSrc = new ProgressiveMediaSource.Factory(httpFactory).createMediaSource(videoItem);
             MediaSource aSrc = new ProgressiveMediaSource.Factory(httpFactory).createMediaSource(audioItem);
             source = new MergingMediaSource(vSrc, aSrc);
+        } else if (option.videoUrl != null && option.videoUrl.contains(".m3u8")) {
+            MediaItem hlsItem = new MediaItem.Builder()
+                .setUri(option.videoUrl)
+                .setMediaMetadata(builtMeta)
+                .build();
+            source = new HlsMediaSource.Factory(httpFactory).createMediaSource(hlsItem);
         } else {
             MediaItem progItem = new MediaItem.Builder()
                 .setUri(option.videoUrl)

@@ -41,6 +41,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import org.json.JSONObject;
@@ -110,6 +113,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setSupportMultipleWindows(false);
         settings.setCacheMode(isNetworkConnected() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
 
         CookieManager cookieManager = CookieManager.getInstance();
@@ -183,6 +187,12 @@ public class MainActivity extends AppCompatActivity {
         rootLayout.addView(customViewContainer);
         rootLayout.addView(offlineOverlay);
         setContentView(rootLayout);
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout, (v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        applySystemBarTheme(OfflineStore.isDarkTheme(this));
 
         IntentFilter filter = new IntentFilter(DownloadService.BROADCAST_DOWNLOADS_CHANGED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -317,6 +327,9 @@ public class MainActivity extends AppCompatActivity {
         int bg = Color.parseColor(isDark ? "#090B0F" : "#F8FAFC");
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
+        if (rootLayout != null) {
+            rootLayout.setBackgroundColor(bg);
+        }
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         controller.setAppearanceLightStatusBars(!isDark);
         controller.setAppearanceLightNavigationBars(!isDark);
@@ -453,9 +466,13 @@ public class MainActivity extends AppCompatActivity {
                     showStreamDownloadDialog(this, media, title, channel, category, libraryType, playlistId, userId);
                 });
             } catch (Exception e) {
+                android.util.Log.e("AlmontaqaExtract", "Download extract failed for " + videoId, e);
+                String reason = e.getMessage() != null ? e.getMessage().trim() : e.getClass().getSimpleName();
+                if (reason.length() > 110) reason = reason.substring(0, 110) + "…";
+                String finalReason = reason;
                 runOnUiThread(() -> {
                     loading.dismiss();
-                    Toast.makeText(this, "تعذر جلب جودات هذا الفيديو الآن. حاول مرة أخرى.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "تعذر جلب جودات الفيديو: " + finalReason, Toast.LENGTH_LONG).show();
                 });
             }
         });

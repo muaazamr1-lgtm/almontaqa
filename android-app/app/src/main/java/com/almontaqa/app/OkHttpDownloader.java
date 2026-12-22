@@ -59,22 +59,22 @@ public final class OkHttpDownloader extends Downloader {
 
         RequestBody requestBody = null;
         if (dataToSend != null) {
-            requestBody = RequestBody.create(dataToSend, MediaType.parse("application/octet-stream"));
+            requestBody = RequestBody.create(dataToSend, null);
         } else if ("POST".equalsIgnoreCase(httpMethod) || "PUT".equalsIgnoreCase(httpMethod)) {
             requestBody = RequestBody.create(new byte[0], null);
         }
 
         okhttp3.Request.Builder builder = new okhttp3.Request.Builder()
             .method(httpMethod, requestBody)
-            .url(url)
-            .addHeader("User-Agent", USER_AGENT);
+            .url(url);
 
+        boolean hasUserAgent = false;
         if (headers != null) {
             for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
                 String name = entry.getKey();
                 if (name == null) continue;
                 if ("User-Agent".equalsIgnoreCase(name)) {
-                    builder.removeHeader("User-Agent");
+                    hasUserAgent = true;
                 }
                 List<String> values = entry.getValue();
                 if (values == null) continue;
@@ -87,6 +87,9 @@ public final class OkHttpDownloader extends Downloader {
                     builder.header(name, values.get(0));
                 }
             }
+        }
+        if (!hasUserAgent) {
+            builder.header("User-Agent", USER_AGENT);
         }
 
         try (okhttp3.Response response = client.newCall(builder.build()).execute()) {

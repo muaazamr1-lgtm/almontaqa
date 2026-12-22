@@ -30,6 +30,10 @@ import androidx.annotation.OptIn;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.ui.PlayerView;
 
@@ -54,6 +58,7 @@ public class NativePlayerActivity extends AppCompatActivity {
     private PlaybackService playbackService;
     private boolean serviceBound = false;
     private PlayerView playerView;
+    private LinearLayout rootLayout;
     private LinearLayout topBar;
     private LinearLayout actionBar;
     private LinearLayout audioBanner;
@@ -104,6 +109,9 @@ public class NativePlayerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.parseColor("#090B0F"));
         getWindow().setNavigationBarColor(Color.parseColor("#090B0F"));
+        WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
+        controller.setAppearanceLightNavigationBars(false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         readIntentExtras(getIntent());
@@ -181,7 +189,8 @@ public class NativePlayerActivity extends AppCompatActivity {
     }
 
     private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
+        rootLayout = new LinearLayout(this);
+        LinearLayout root = rootLayout;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.parseColor("#090B0F"));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -305,6 +314,15 @@ public class NativePlayerActivity extends AppCompatActivity {
         root.addView(scroll);
 
         setContentView(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
+                v.setPadding(0, 0, 0, 0);
+            } else {
+                Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            }
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     private void beginPlayback() {
@@ -362,6 +380,7 @@ public class NativePlayerActivity extends AppCompatActivity {
                     playbackService.startOnlinePlayback(ctx, preferred, 0L);
                 });
             } catch (Exception e) {
+                android.util.Log.e("AlmontaqaExtract", "Playback extract failed for " + reqVideoId, e);
                 runOnUiThread(() -> triggerFallbackToWebView());
             }
         });
@@ -492,6 +511,13 @@ public class NativePlayerActivity extends AppCompatActivity {
         topBar.setVisibility(isInPictureInPictureMode ? View.GONE : View.VISIBLE);
         ((View) actionBar.getParent()).setVisibility(isInPictureInPictureMode ? View.GONE : View.VISIBLE);
         playerView.setUseController(!isInPictureInPictureMode);
+        if (rootLayout != null) {
+            if (isInPictureInPictureMode) {
+                rootLayout.setPadding(0, 0, 0, 0);
+            } else {
+                ViewCompat.requestApplyInsets(rootLayout);
+            }
+        }
     }
 
     @Override

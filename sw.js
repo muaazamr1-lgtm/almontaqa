@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almontaqa-pwa-v2';
+const CACHE_NAME = 'almontaqa-pwa-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

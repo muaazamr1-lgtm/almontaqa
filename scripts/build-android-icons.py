@@ -184,13 +184,13 @@ def main():
     else:
         print("Rendered exact icon.svg via headless Chrome.")
 
-    round_master = render_master_icon(512, full_bleed=True)
-    round_master = make_round(round_master)
+    legacy_sq_master = render_master_icon(512, full_bleed=True)
+    round_master = make_round(legacy_sq_master)
 
     for folder, size in MIPMAP_SIZES.items():
         out_dir = os.path.join(RES_DIR, folder)
         os.makedirs(out_dir, exist_ok=True)
-        sq = master.resize((size, size), Image.Resampling.LANCZOS)
+        sq = legacy_sq_master.resize((size, size), Image.Resampling.LANCZOS)
         rd = round_master.resize((size, size), Image.Resampling.LANCZOS)
         sq.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
         rd.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")

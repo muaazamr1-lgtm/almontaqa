@@ -8,6 +8,9 @@
 -keep class com.almontaqa.app.** { *; }
 
 # NewPipeExtractor / Rhino JS engine
+-keep class org.schabi.newpipe.** { *; }
+-keep class org.jsoup.** { *; }
+-keep class com.grack.nanojson.** { *; }
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.**
