@@ -79,9 +79,7 @@ public class NativePlayerActivity extends AppCompatActivity {
     private FrameLayout playerStage;
     private PlayerView playerView;
     private View overlayTopBar;
-    private View overlayTitleWrap;
     private TextView overlayTitleView;
-    private TextView overlaySubtitleView;
     private ImageButton overlayPipBtn;
     private ImageButton overlayFullscreenBtn;
     private FrameLayout audioBanner;
@@ -89,13 +87,9 @@ public class NativePlayerActivity extends AppCompatActivity {
     private ProgressBar loadingSpinner;
     private ScrollView infoScroll;
     private TextView titleView;
-    private TextView channelAvatar;
-    private TextView channelView;
-    private View statusDot;
-    private TextView statusMetaView;
     private LinearLayout actionBar;
 
-    // Action chip views
+    // Essential action chips only
     private LinearLayout downloadChip;
     private ImageView downloadIcon;
     private TextView downloadLabel;
@@ -108,7 +102,6 @@ public class NativePlayerActivity extends AppCompatActivity {
     private TextView qualityLabel;
     private LinearLayout speedChip;
     private TextView speedLabel;
-    private LinearLayout pipChip;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private boolean isAudioOnly = false;
@@ -138,7 +131,6 @@ public class NativePlayerActivity extends AppCompatActivity {
             OfflineStore.OfflineItem item = OfflineStore.findItem(NativePlayerActivity.this, reqUserId, reqVideoId);
             isDownloadedLocally = (item != null);
             updateDownloadChipStyle();
-            updateStatusMeta();
         }
     };
 
@@ -251,9 +243,7 @@ public class NativePlayerActivity extends AppCompatActivity {
         playerStage = findViewById(R.id.playerStage);
         playerView = findViewById(R.id.playerView);
         overlayTopBar = findViewById(R.id.overlayTopBar);
-        overlayTitleWrap = findViewById(R.id.overlayTitleWrap);
         overlayTitleView = findViewById(R.id.overlayTitleView);
-        overlaySubtitleView = findViewById(R.id.overlaySubtitleView);
         overlayPipBtn = findViewById(R.id.overlayPipBtn);
         overlayFullscreenBtn = findViewById(R.id.overlayFullscreenBtn);
         audioBanner = findViewById(R.id.audioBanner);
@@ -261,32 +251,7 @@ public class NativePlayerActivity extends AppCompatActivity {
         loadingSpinner = findViewById(R.id.loadingSpinner);
         infoScroll = findViewById(R.id.infoScroll);
         titleView = findViewById(R.id.titleView);
-        channelAvatar = findViewById(R.id.channelAvatar);
-        channelView = findViewById(R.id.channelView);
-        statusDot = findViewById(R.id.statusDot);
-        statusMetaView = findViewById(R.id.statusMetaView);
         actionBar = findViewById(R.id.actionBar);
-
-        // Style rounded avatar, status dots, and calm note card
-        GradientDrawable avatarBg = new GradientDrawable();
-        avatarBg.setShape(GradientDrawable.OVAL);
-        avatarBg.setColor(Color.parseColor("#122B2D"));
-        avatarBg.setStroke(dp(1), Color.parseColor("#1E4E52"));
-        channelAvatar.setBackground(avatarBg);
-
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(Color.parseColor("#2DD4BF"));
-        statusDot.setBackground(dotBg);
-
-        View noteDot = findViewById(R.id.noteDot);
-        GradientDrawable noteDotBg = new GradientDrawable();
-        noteDotBg.setShape(GradientDrawable.OVAL);
-        noteDotBg.setColor(Color.parseColor("#2DD4BF"));
-        noteDot.setBackground(noteDotBg);
-
-        View noteCard = findViewById(R.id.featureNoteCard);
-        noteCard.setBackground(roundBg("#0F141D", "#1A2232", 16));
 
         playerView.setControllerShowTimeoutMs(3000);
         playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility -> {
@@ -334,8 +299,8 @@ public class NativePlayerActivity extends AppCompatActivity {
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(dp(14), 0, dp(14), 0);
-        chip.setMinimumHeight(dp(42));
+        chip.setPadding(dp(12), 0, dp(12), 0);
+        chip.setMinimumHeight(dp(38));
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setOnClickListener(listener);
@@ -343,24 +308,24 @@ public class NativePlayerActivity extends AppCompatActivity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(tintColor);
-        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(17), dp(17));
-        iLp.setMarginEnd(dp(7));
+        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(15), dp(15));
+        iLp.setMarginEnd(dp(6));
         chip.addView(icon, iLp);
 
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextSize(13f);
+        tv.setTextSize(12.5f);
         tv.setTypeface(null, Typeface.BOLD);
         tv.setTextColor(tintColor);
         tv.setSingleLine(true);
         chip.addView(tv);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(42)
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)
         );
         lp.setMarginEnd(dp(8));
         chip.setLayoutParams(lp);
-        chip.setBackground(rippleRoundBg("#141B29", "#233044", 12, "#262DD4BF"));
+        chip.setBackground(rippleRoundBg("#141B29", "#233044", 10, "#262DD4BF"));
         return chip;
     }
 
@@ -395,12 +360,6 @@ public class NativePlayerActivity extends AppCompatActivity {
         speedLabel = (TextView) speedChip.getChildAt(1);
         actionBar.addView(speedChip);
 
-        // 6. PiP action chip
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            pipChip = createChip(R.drawable.ic_player_pip, "صورة مصغّرة", Color.parseColor("#E2E8F0"), v -> enterPipNow());
-            actionBar.addView(pipChip);
-        }
-
         updateDownloadChipStyle();
         updateAudioOnlyChipStyle();
     }
@@ -408,13 +367,13 @@ public class NativePlayerActivity extends AppCompatActivity {
     private void updateDownloadChipStyle() {
         if (downloadChip == null) return;
         if (isDownloadedLocally) {
-            downloadChip.setBackground(rippleRoundBg("#112E2E", "#2DD4BF", 12, "#262DD4BF"));
+            downloadChip.setBackground(rippleRoundBg("#112E2E", "#2DD4BF", 10, "#262DD4BF"));
             downloadIcon.setImageResource(R.drawable.ic_player_downloaded);
             downloadIcon.setColorFilter(Color.parseColor("#2DD4BF"));
             downloadLabel.setText("محمّل أوفلاين");
             downloadLabel.setTextColor(Color.parseColor("#2DD4BF"));
         } else {
-            downloadChip.setBackground(rippleRoundBg("#0D9488", null, 12, "#33FFFFFF"));
+            downloadChip.setBackground(rippleRoundBg("#0D9488", null, 10, "#33FFFFFF"));
             downloadIcon.setImageResource(R.drawable.ic_player_download);
             downloadIcon.setColorFilter(Color.WHITE);
             downloadLabel.setText("تحميل أوفلاين");
@@ -426,13 +385,13 @@ public class NativePlayerActivity extends AppCompatActivity {
     private void updateAudioOnlyChipStyle() {
         if (audioOnlyChip == null) return;
         if (isAudioOnly) {
-            audioOnlyChip.setBackground(rippleRoundBg("#112E2E", "#2DD4BF", 12, "#262DD4BF"));
+            audioOnlyChip.setBackground(rippleRoundBg("#112E2E", "#2DD4BF", 10, "#262DD4BF"));
             audioOnlyIcon.setImageResource(R.drawable.ic_player_video);
             audioOnlyIcon.setColorFilter(Color.parseColor("#2DD4BF"));
-            audioOnlyLabel.setText("عودة للفيديو");
+            audioOnlyLabel.setText("فيديو");
             audioOnlyLabel.setTextColor(Color.parseColor("#2DD4BF"));
         } else {
-            audioOnlyChip.setBackground(rippleRoundBg("#141B29", "#233044", 12, "#262DD4BF"));
+            audioOnlyChip.setBackground(rippleRoundBg("#141B29", "#233044", 10, "#262DD4BF"));
             audioOnlyIcon.setImageResource(R.drawable.ic_player_audio);
             audioOnlyIcon.setColorFilter(Color.parseColor("#E2E8F0"));
             audioOnlyLabel.setText("صوت فقط");
@@ -448,11 +407,11 @@ public class NativePlayerActivity extends AppCompatActivity {
             audioTrackChip.setVisibility(View.VISIBLE);
             boolean isDubbed = activeAudioTrack != null && activeAudioTrack.isDubbed;
             if (isDubbed) {
-                audioTrackChip.setBackground(rippleRoundBg("#2A2210", "#D97706", 12, "#26F59E0B"));
+                audioTrackChip.setBackground(rippleRoundBg("#2A2210", "#D97706", 10, "#26F59E0B"));
                 ((ImageView) audioTrackChip.getChildAt(0)).setColorFilter(Color.parseColor("#FBBF24"));
                 audioTrackLabel.setTextColor(Color.parseColor("#FBBF24"));
             } else {
-                audioTrackChip.setBackground(rippleRoundBg("#141B29", "#233044", 12, "#262DD4BF"));
+                audioTrackChip.setBackground(rippleRoundBg("#141B29", "#233044", 10, "#262DD4BF"));
                 ((ImageView) audioTrackChip.getChildAt(0)).setColorFilter(Color.parseColor("#E2E8F0"));
                 audioTrackLabel.setTextColor(Color.parseColor("#E2E8F0"));
             }
@@ -463,34 +422,8 @@ public class NativePlayerActivity extends AppCompatActivity {
 
     private void updateHeaderText() {
         String displayTitle = reqTitle.isEmpty() ? "جارٍ تحميل الفيديو…" : reqTitle;
-        String displayChannel = reqChannel.isEmpty() ? "المُنْتَقَى" : reqChannel;
         titleView.setText(displayTitle);
-        channelView.setText(displayChannel);
         overlayTitleView.setText(displayTitle);
-        overlaySubtitleView.setText(displayChannel);
-        String firstChar = displayChannel.trim().isEmpty() ? "م" : displayChannel.trim().substring(0, 1);
-        channelAvatar.setText(firstChar);
-        updateStatusMeta();
-    }
-
-    private void updateStatusMeta() {
-        if (reqOffline) {
-            String q = activeOption != null ? activeOption.shortLabel : "أوفلاين";
-            statusMetaView.setText("محفوظ أوفلاين" + (q.isEmpty() ? "" : " · " + q));
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        if (activeOption != null && activeOption.shortLabel != null && !activeOption.shortLabel.isEmpty()) {
-            sb.append(activeOption.shortLabel);
-        } else {
-            sb.append("جارٍ التحضير…");
-        }
-        if (extractedMedia != null && extractedMedia.audioTracks.size() > 1 && activeAudioTrack != null) {
-            sb.append(" · ").append(activeAudioTrack.label);
-        } else if (activeOption != null) {
-            sb.append(" · تشغيل مباشر بدون إعلانات");
-        }
-        statusMetaView.setText(sb.toString());
     }
 
     private boolean isInPip() {
@@ -518,7 +451,7 @@ public class NativePlayerActivity extends AppCompatActivity {
         playerView.setUseController(true);
         if (landscape) {
             infoScroll.setVisibility(View.GONE);
-            overlayTitleWrap.setVisibility(View.VISIBLE);
+            overlayTitleView.setVisibility(View.VISIBLE);
             overlayFullscreenBtn.setImageResource(R.drawable.ic_player_fullscreen_exit);
             playerStage.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
@@ -528,7 +461,7 @@ public class NativePlayerActivity extends AppCompatActivity {
             controller.hide(WindowInsetsCompat.Type.systemBars());
         } else {
             infoScroll.setVisibility(View.VISIBLE);
-            overlayTitleWrap.setVisibility(View.INVISIBLE);
+            overlayTitleView.setVisibility(View.INVISIBLE);
             overlayFullscreenBtn.setImageResource(R.drawable.ic_player_fullscreen);
             DisplayMetrics dm = getResources().getDisplayMetrics();
             int w = Math.min(dm.widthPixels, dm.heightPixels);
@@ -738,7 +671,6 @@ public class NativePlayerActivity extends AppCompatActivity {
             overlayTopBar.setVisibility(View.VISIBLE);
             qualityLabel.setText("صوت فقط");
             updateAudioOnlyChipStyle();
-            updateStatusMeta();
             PlaybackService.PlaybackContext ctx = playbackService.getCurrentContext();
             if (ctx != null) ctx.activeAudioTrack = activeAudioTrack;
             playbackService.startOnlinePlayback(ctx, activeOption, pos);
@@ -750,7 +682,6 @@ public class NativePlayerActivity extends AppCompatActivity {
             audioBanner.setVisibility(View.GONE);
             qualityLabel.setText(activeOption.shortLabel);
             updateAudioOnlyChipStyle();
-            updateStatusMeta();
             PlaybackService.PlaybackContext ctx = playbackService.getCurrentContext();
             if (ctx != null) ctx.activeAudioTrack = activeAudioTrack;
             playbackService.startOnlinePlayback(ctx, activeOption, pos);
@@ -781,7 +712,6 @@ public class NativePlayerActivity extends AppCompatActivity {
                 activeOption = extractedMedia.resolveWithAudioTrack(activeOption, chosen);
                 qualityLabel.setText(activeOption.shortLabel);
                 updateAudioTrackChip();
-                updateStatusMeta();
                 PlaybackService.PlaybackContext ctx = playbackService.getCurrentContext();
                 if (ctx != null) ctx.activeAudioTrack = chosen;
                 playbackService.startOnlinePlayback(ctx, activeOption, pos);
@@ -814,7 +744,6 @@ public class NativePlayerActivity extends AppCompatActivity {
                 if (isAudioOnly) overlayTopBar.setVisibility(View.VISIBLE);
                 qualityLabel.setText(resolved.shortLabel);
                 updateAudioOnlyChipStyle();
-                updateStatusMeta();
                 PlaybackService.PlaybackContext ctx = playbackService.getCurrentContext();
                 if (ctx != null) ctx.activeAudioTrack = activeAudioTrack;
                 playbackService.startOnlinePlayback(ctx, resolved, pos);
